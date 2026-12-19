@@ -8,7 +8,7 @@ and for one date the first source wins (UK Lotto keeps up to two rounds a night)
 import csv, io, json, re, sys, urllib.request, datetime, os
 
 RAW = 'https://raw.githubusercontent.com/'
-UA = {'User-Agent': 'Mozilla/5.0 (LuckyPicks data updater)', 'Accept': '*/*'}
+UA = {'User-Agent': 'lucky-picks-data/1.0', 'Accept': 'application/json, text/csv, */*'}
 KEEP = 80  # draws kept per game in the feed
 
 # pick, max, bonus count, bonus min, bonus max (None = same pool as mains), rounds per night
@@ -114,6 +114,14 @@ def taiwan_official(api, key):
     return run
 
 
+def nilson(file, mk, xk):
+    """Taiwan draws synced daily from Taiwan Lottery by nilson1051-alt/lottery-data-auto."""
+    def run():
+        j = json.loads(get(f'{RAW}nilson1051-alt/lottery-data-auto/main/data/{file}.json'))
+        return [{'d': r['date'], 'm': list(r[mk]), 'x': [r[xk]], 'id': str(r.get('period', ''))} for r in j[-200:]]
+    return run
+
+
 def hk_source():
     j = json.loads(get(f'{RAW}hklamsir/marksix/main/data/draw_results_verified.json'))
     return [{'d': d['date'], 'm': d['main_numbers'], 'x': [d['special_number']], 'id': str(d['draw_no'])} for d in j.get('draws', [])]
@@ -136,9 +144,9 @@ M6 = M5 + ['main_6']
 M7 = M6 + ['main_7']
 SOURCES = {
     'marksix': [hk_source],
-    'twlotto': [taiwan_official('Lotto649Result', 'lotto649Res'), jm_source('tw-lotto649'),
+    'twlotto': [taiwan_official('Lotto649Result', 'lotto649Res'), nilson('lotto649', 'numbers', 'special'), jm_source('tw-lotto649'),
                 csv_source(RAW + 'e14936194-creator/taiwan-lottery-auto-sync-and-weekly-picks/main/data/lotto649.csv', 'lottery_date', ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'], ['special'], 'period')],
-    'twsuper': [taiwan_official('SuperLotto638Result', 'superLotto638Res'), jm_source('tw-superlotto638'),
+    'twsuper': [taiwan_official('SuperLotto638Result', 'superLotto638Res'), nilson('superlotto638', 'first_zone', 'second_zone'), jm_source('tw-superlotto638'),
                 csv_source(RAW + 'e14936194-creator/taiwan-lottery-auto-sync-and-weekly-picks/main/data/super638.csv', 'lottery_date', ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'], ['special'], 'period')],
     'toto': [toto_sg, toto_hobeh],
     'powerball': [csv_source(LP + 'powerball-results.csv', 'draw_date', ['white1', 'white2', 'white3', 'white4', 'white5'], ['powerball'], 'draw_number'),
