@@ -1,0 +1,20 @@
+{
+  "publisherId": "pub-1692554370006495",
+  "android": {
+    "appId": "ca-app-pub-1692554370006495~4001011958",
+    "banner": "ca-app-pub-1692554370006495/4649071181",
+    "interstitial": "ca-app-pub-1692554370006495/4272474696",
+    "rewarded": "ca-app-pub-1692554370006495/2113215210"
+  },
+  "ios": {
+    "appId": "ca-app-pub-1692554370006495~8779887886",
+    "banner": "ca-app-pub-1692554370006495/6599255137",
+    "interstitial": "ca-app-pub-1692554370006495/6415935656",
+    "rewarded": "ca-app-pub-1692554370006495/8986258675"
+  },
+  "placements": {
+    "banner": "Bottom of the Results and Stats tabs, free users only",
+    "interstitial": "At most once every 3 generates, free users only; never on the age check or paywall",
+    "rewarded": "Free users watch one to try Hot numbers + never drawn for one generate"
+  }
+}
