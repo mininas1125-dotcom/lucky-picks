@@ -45,6 +45,11 @@
           "userTrackingUsageDescription": "This lets us show you more relevant ads. You can still use the app if you say no."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "716835e8-0794-409c-9313-a9578c316a99"
+      }
+    }
   }
 }
