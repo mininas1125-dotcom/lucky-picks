@@ -76,6 +76,10 @@ font-size:calc(var(--s,34px)*.42);font-variant-numeric:tabular-nums;background:v
 .cost{background:var(--seg);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
 .cost b{font-variant-numeric:tabular-nums}
 .vipcard{border:2px solid var(--gold)}
+.vipban{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;background:light-dark(#fff6d6,#2e2806);border:1px solid var(--gold);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.vipban b{color:light-dark(#8a6500,var(--gold))}
+.freeban{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--seg);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.vtag{font-size:12px;font-weight:700;color:light-dark(#8a6500,var(--gold))}
 .vipcard h2{font-size:18px;margin:0;display:flex;justify-content:space-between;align-items:center}
 .badge{font-size:12px;font-weight:700;background:var(--gold);color:#241b00;border-radius:999px;padding:3px 9px}
 .locked .f{opacity:.5}
@@ -197,6 +201,7 @@ en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',t
  source:'Results data: HKJC, Taiwan Lottery, Singapore Pools, lotto.de, lottochaos.com (CC BY 4.0), lotto-predictions.com (CC BY 4.0), The Lott, via public GitHub datasets. Not affiliated with any lottery operator; check results with the official operator.',
  updated:d=>`Results up to ${d}`,checking:'Checking for new results…',live:'Up to date',offline:"Couldn't check for new results. Showing saved results.",
  vip:'VIP',goVip:'Go VIP',vipTitle:'VIP filters',vipLocked:'Unlock hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',seeVip:'See VIP',
+ vipApplied:'VIP filters applied',vipMade:'VIP',freePick:'Free pick · no VIP filters',neverOk:'never drawn ✓',nowDrawnShort:'now drawn',groupMax:n=>`Max ${n} per group of ten`,
  hotNever:'Hot numbers + never drawn',hotNeverS:'Leans toward the most drawn numbers, and skips combinations that have already won',hotNeverGo:'Turn on',hotNeverOn:'On ✓',
  fNever:'Never drawn before',fNeverS:'Skip combinations that have already been drawn',fGroup:'Max per group of ten',fGroupS:g=>`Groups ${g}`,fOdd:'Odd numbers',fOddS:'How many of the main numbers are odd',oddAny:'Any',odd:n=>`${n} odd`,
  fRun:'No 3 in a row',fRunS:'e.g. avoid 14, 15, 16',groupAuto:c=>` (Max 2 can't fit this many numbers, so ${c} is used.)`,
@@ -230,6 +235,7 @@ zh:{tabs:{pick:'選號',results:'開獎結果',stats:'統計'},markets:{hk:'香�
  source:'開獎資料：香港賽馬會、台灣彩券、新加坡博彩、lotto.de、lottochaos.com（CC BY 4.0）、lotto-predictions.com（CC BY 4.0）、The Lott，經公開 GitHub 資料集取得。本程式與任何彩票營運機構無關；請以官方公佈為準。',
  updated:d=>`開獎結果更新至 ${d}`,checking:'正在檢查最新結果…',live:'已是最新',offline:'未能檢查最新結果，現顯示已儲存的結果。',
  vip:'VIP',goVip:'成為 VIP',vipTitle:'VIP 篩選',vipLocked:'解鎖熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',seeVip:'了解 VIP',
+ vipApplied:'已套用 VIP 篩選',vipMade:'VIP',freePick:'免費選號 · 未套用 VIP 篩選',neverOk:'從未開出 ✓',nowDrawnShort:'已開出',groupMax:n=>`每個十位組最多 ${n} 個`,
  hotNever:'熱門號碼＋從未開出',hotNeverS:'偏向最常開出的號碼，並略過曾經開出的組合',hotNeverGo:'開啟',hotNeverOn:'已開啟 ✓',
  fNever:'從未開出',fNeverS:'略過曾經開出的組合',fGroup:'每個十位組最多',fGroupS:g=>`分組：${g}`,fOdd:'單數號碼',fOddS:'正選號碼中單數的數目',oddAny:'不限',odd:n=>`${n} 個單數`,
  fRun:'不要三個連號',fRunS:'例如避免 14、15、16',groupAuto:c=>`（號碼太多，每組最多 2 個無法做到，改用 ${c} 個。）`,
@@ -358,6 +364,18 @@ function bonusPick(){const c=G(),lo=c.bonus.min??1;return c.bonus.max?weighted(A
 function linesOf(e){const c=G();if(e.kind==='banker')return nCr(e.legs.length,c.pick-e.bank.length);return nCr(e.m.length,c.pick)}
 
 /* ---------- generate ---------- */
+function vipMeta(){ // language-neutral codes of the VIP options in force, or null for a free pick
+  if(!vip)return null;const m=[];
+  if(F.never&&S.method==='frequent')m.push('hot:'+S.win);else{if(F.never)m.push('never');if(S.method!=='random')m.push('m:'+S.method)}
+  const cap=groupCap();if(cap)m.push('g:'+cap);if(F.odd>=0)m.push('o:'+F.odd);if(F.run)m.push('run');
+  return m.length?m:['vip'];
+}
+function vipLabels(meta){const L=t();return meta.map(k=>{const[a,b]=k.split(':');
+  return a==='hot'?L.hotNever+(b?` (${L.windows[b]})`:''):a==='never'?L.fNever:a==='m'?L.modes[b]:a==='g'?L.groupMax(b):a==='o'?L.odd(b):a==='run'?L.fRun:L.vip})}
+function vipBadge(e){const L=t(),g=gid();if(!e.vip)return '';
+  const never=e.vip.some(k=>k==='never'||k.startsWith('hot'));
+  const ok=never?(e.kind==='single'?!D[g].won.has(mkey(e.m)):!anyDrawn(e.m,G().pick,D[g].won,e.kind==='banker'?e.bank:null)):false;
+  return `<span class="vtag">★ ${L.vipMade}${never?` · ${ok?L.neverOk:L.nowDrawnShort}`:''}</span>`}
 function generate(){
   const c=G(),g=gid(),d=D[g],k=c.pick,n=S.many,out=[],seen=new Set();notice='';
   let tries=0;const limit=S.bet==='single'?300000:40000;
@@ -371,6 +389,7 @@ function generate(){
     if(vip&&F.never){if(e.kind==='single'?d.won.has(mkey(e.m)):anyDrawn(e.m,k,d.won,e.kind==='banker'?e.bank:null))continue}
     seen.add(key);out.push(e);
   }
+  const meta=vipMeta();for(const e of out)e.vip=meta;
   current=out;if(out.length<n)notice=t().tooStrict(out.length);
   render(true);
 }
@@ -434,9 +453,10 @@ function render(pop){
 function pickHTML(){
   const L=t(),c=G(),g=gid();let h='<div class="card"><div class="gen">';
   if(!current.length)h+=`<p class="empty">${L.empty}</p>`;
-  else h+=current.map((e,i)=>{const multi=e.kind!=='single';
+  else{const m=current[0].vip;h+=m?`<div class="vipban"><b>★ ${L.vipApplied}</b><span>${vipLabels(m).join(' · ')}</span></div>`:`<div class="freeban"><span>${L.freePick}</span>${vip?'':`<button class="small" data-act="pay">${L.seeVip}</button>`}</div>`}
+  if(current.length)h+=current.map((e,i)=>{const multi=e.kind!=='single';
       let sub='';if(multi){const n=linesOf(e);sub=`<span class="tag">${e.kind==='banker'?`${L.banker}: ${e.bank.join(', ')} · `:''}${L.combos(e.m.length,n)}${c.unit?L.costEach(c.unit[0]+fmt2(n*c.unit[1])):''}</span>`}
-      return `<div class="line"><div class="col">${lineHTML(e.m,e.x,(multi&&e.m.length>8)||e.m.length+e.x.length>=7?29:34)}${sub}</div><button class="small ${isSaved(e)?'on':''}" data-act="save" data-v="${i}">${isSaved(e)?L.saved:L.save}</button></div>`}).join('');
+      return `<div class="line"><div class="col">${lineHTML(e.m,e.x,(multi&&e.m.length>8)||e.m.length+e.x.length>=7?29:34)}${sub}${vipBadge(e)}</div><button class="small ${isSaved(e)?'on':''}" data-act="save" data-v="${i}">${isSaved(e)?L.saved:L.save}</button></div>`}).join('');
   if(notice)h+=`<p class="note">${esc(notice)}</p>`;
   const dis=S.bet==='banker'&&!S.bankers.length;
   h+=`</div><button class="go" data-act="generate" ${dis?'disabled':''}>${L.gen(S.many,S.bet)}</button>${dis?`<p class="note" style="text-align:center">${L.bankerNeeded}</p>`:''}</div>`;
@@ -477,7 +497,7 @@ function pickHTML(){
   const list=saved[g]||[];
   if(list.length){h+=`<div class="card"><div class="lab">${L.savedTitle}</div>`+list.map((e,i)=>{const r=checkSaved(e),multi=e.kind!=='single';
       const drawnNow=!multi&&D[g].won.has(mkey(e.m))&&r.text!==t().waiting&&!(r.hit&&mkey(r.hit.m)===mkey(e.m));
-      return `<div class="line"><div class="col">${lineHTML(e.m,e.x,multi&&e.m.length>8?30:32,r.hit)}${multi?`<span class="tag">${e.kind==='banker'?`${L.banker}: ${e.bank.join(', ')} · `:''}${L.combos(e.m.length,linesOf(e))}</span>`:''}<span class="tag ${r.cls}">${esc(r.text)}</span></div><button class="small" data-act="unsave" data-v="${i}">${L.remove}</button></div>`}).join('')+'</div>'}
+      return `<div class="line"><div class="col">${lineHTML(e.m,e.x,multi&&e.m.length>8?30:32,r.hit)}${multi?`<span class="tag">${e.kind==='banker'?`${L.banker}: ${e.bank.join(', ')} · `:''}${L.combos(e.m.length,linesOf(e))}</span>`:''}<span class="tag ${r.cls}">${esc(r.text)}</span>${Array.isArray(e.vip)?`<span class="vtag">★ ${t().vipMade}</span>`:''}</div><button class="small" data-act="unsave" data-v="${i}">${L.remove}</button></div>`}).join('')+'</div>'}
   h+=`<p class="fine">${L.pickFine(fmt(odds(c)))}</p>`;
   return h;
 }
@@ -536,17 +556,17 @@ document.addEventListener('click',e=>{
     case 'bank':{const n=+v,i=S.bankers.indexOf(n);if(i>=0)S.bankers.splice(i,1);else if(S.bankers.length<5)S.bankers.push(n);if(S.total<=S.bankers.length)S.total=Math.min(10,S.bankers.length+2);current=[];break}
     case 'clearB':S.bankers=[];current=[];break;
     case 'pickB':S.bankers=pickNums(2,G().max);current=[];break;
-    case 'method':S.method=v;break;
-    case 'win':S.win=v;break;
+    case 'method':S.method=v;current=[];break;
+    case 'win':S.win=v;current=[];break;
     case 'many':S.many=+v;break;
     case 'generate':generate();return;
     case 'save':toggleSave(current[+v]);return;
     case 'unsave':(saved[gid()]||[]).splice(+v,1);persist();break;
     case 'pay':openPay();return;
     case 'close':closePay();return;
-    case 'subscribe':vip=!vip;if(!vip){if(S.many>5)S.many=5;if(S.bet==='multiple'&&!G().multi)S.bet='single'}closePay();break;
-    case 'hotnever':if(needVip())return;if(F.never&&S.method==='frequent'){S.method='random'}else{F.never=true;S.method='frequent';if(S.win==='all')S.win='200'}break;
-    case 'fgroup':if(needVip())return;F.group=+v;break;
+    case 'subscribe':vip=!vip;current=[];if(!vip){if(S.many>5)S.many=5;if(S.bet==='multiple'&&!G().multi)S.bet='single'}closePay();break;
+    case 'hotnever':if(needVip())return;current=[];if(F.never&&S.method==='frequent'){S.method='random'}else{F.never=true;S.method='frequent';if(S.win==='all')S.win='200'}break;
+    case 'fgroup':if(needVip())return;F.group=+v;current=[];break;
     case 'more':S.resShow+=100;break;
     case 'stwin':S.stWin=v;break;
     case 'stsort':S.stSort=v;break;
@@ -560,6 +580,7 @@ document.addEventListener('change',e=>{
   const el=e.target,a=el.dataset.act;if(!a)return;
   if(a==='resnum'){S.resNum=+el.value;S.resShow=60;render();return}
   if(needVip()){render();return}
+  current=[];
   if(a==='fnever')F.never=el.checked;if(a==='frun')F.run=el.checked;if(a==='fodd')F.odd=+el.value;
   render();
 });
