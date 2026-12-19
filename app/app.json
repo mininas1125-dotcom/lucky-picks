@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Lucky Picks",
+    "slug": "lucky-picks",
+    "owner": "mininas1125s-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "bundleIdentifier": "com.swiftadhk.luckypicks",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.swiftadhk.luckypicks",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-build-properties",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-1692554370006495~4001011958",
+          "iosAppId": "ca-app-pub-1692554370006495~8779887886",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "This lets us show you more relevant ads. You can still use the app if you say no."
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+name: Build Android app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add your Expo access token as the repository secret EXPO_TOKEN first."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Bundle latest web app into the app
+        run: node scripts/embed-web.js
+
+      - name: Link EAS project (first run only)
+        run: |
+          if ! grep -q '"projectId"' app.json; then
+            eas init --non-interactive --force
+            git config user.name "lucky-picks-bot"
+            git config user.email "lucky-picks-bot@users.noreply.github.com"
+            git add app.json
+            git commit -m "Link EAS project"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Build Android App Bundle (.aab)
+        run: |
+          eas build --platform android --profile production --non-interactive --wait --json > build.json
+          cat build.json
+
+      - name: Download the .aab
+        run: |
+          URL=$(jq -r '.[0].artifacts.buildUrl // .[0].artifacts.applicationArchiveUrl' build.json)
+          echo "Build file: $URL"
+          curl -fsSL "$URL" -o lucky-picks.aab
+          ls -l lucky-picks.aab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lucky-picks-android-aab
+          path: app/lucky-picks.aab
+          retention-days: 30
