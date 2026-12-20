@@ -45,12 +45,12 @@ const AD = __DEV__
 type WebView = RNWebView;
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<RNWebView> }>;
 
-const GENERATES_PER_INTERSTITIAL = 3;
-const MIN_GAP_MS = 90_000;
+// Pacing (first day free of full-screen ads, every 5th generate, 3 min apart, max 4/day)
+// is decided by the web page and stored on the phone; see adPace() in index.html.
 
 type WebMsg =
   | { type: 'ready' }
-  | { type: 'generated' }
+  | { type: 'interstitial' }
   | { type: 'rewarded' }
   | { type: 'privacy' }
   | { type: 'screen'; tab: string; vip: boolean };
@@ -62,8 +62,6 @@ export default function App() {
   const [screen, setScreen] = useState({ tab: 'pick', vip: false });
   const interstitial = useRef<InterstitialAd | null>(null);
   const interstitialLoaded = useRef(false);
-  const generates = useRef(0);
-  const lastShown = useRef(0);
 
   const callWeb = useCallback((js: string) => {
     web.current?.injectJavaScript(`try{${js}}catch(e){};true;`);
@@ -120,15 +118,13 @@ export default function App() {
     if (adsReady) loadInterstitial();
   }, [adsReady, loadInterstitial]);
 
-  const maybeShowInterstitial = useCallback(() => {
-    generates.current += 1;
-    if (!adsReady || generates.current < GENERATES_PER_INTERSTITIAL) return;
-    if (Date.now() - lastShown.current < MIN_GAP_MS) return;
-    if (!interstitialLoaded.current || !interstitial.current) return;
-    generates.current = 0;
-    lastShown.current = Date.now();
-    interstitial.current.show().catch(() => loadInterstitial());
-  }, [adsReady, loadInterstitial]);
+  const showInterstitial = useCallback(() => {
+    if (!adsReady || !interstitialLoaded.current || !interstitial.current) return;
+    interstitial.current
+      .show()
+      .then(() => callWeb('lpNative.interstitialShown()'))
+      .catch(() => loadInterstitial());
+  }, [adsReady, callWeb, loadInterstitial]);
 
   const showRewarded = useCallback(() => {
     if (!adsReady) {
@@ -172,8 +168,8 @@ export default function App() {
         case 'ready':
           callWeb(`lpNative.setPrivacyRequired(${privacyRequired})`);
           break;
-        case 'generated':
-          maybeShowInterstitial();
+        case 'interstitial':
+          showInterstitial();
           break;
         case 'rewarded':
           showRewarded();
@@ -186,7 +182,7 @@ export default function App() {
           break;
       }
     },
-    [callWeb, maybeShowInterstitial, privacyRequired, showRewarded],
+    [callWeb, showInterstitial, privacyRequired, showRewarded],
   );
 
   const showBanner = adsReady && !screen.vip && (screen.tab === 'results' || screen.tab === 'stats');

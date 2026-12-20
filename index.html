@@ -200,7 +200,7 @@ en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',t
  statsFine:(d,b)=>`Stats use draws since ${d}, when the current format began.${b?` Counts include main numbers only, not the ${b.toLowerCase()}.`:''}`,
  source:'Results data: HKJC, Taiwan Lottery, Singapore Pools, lotto.de, lottochaos.com (CC BY 4.0), lotto-predictions.com (CC BY 4.0), The Lott, via public GitHub datasets. Not affiliated with any lottery operator; check results with the official operator.',
  updated:d=>`Results up to ${d}`,checking:'Checking for new results…',live:'Up to date',offline:"Couldn't check for new results. Showing saved results.",
- vip:'VIP',goVip:'Go VIP',vipTitle:'VIP filters',vipLocked:'Unlock hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',seeVip:'See VIP',
+ vip:'VIP',goVip:'Go VIP',vipTitle:'VIP filters',vipLocked:'Unlock hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',vipLockedApp:'No ads, plus hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',noAds:'No ads – ever',seeVip:'See VIP',
  watchAd:'Watch ad',watchAdS:'Watch a short ad to try VIP filters for one generate.',adLoading:'Loading…',trialOn:'VIP unlocked for your next generate.',adFailed:'No ad is available right now. Please try again later.',privacyPolicy:'Privacy policy',privacySettings:'Privacy settings',payTester:'Testing version: VIP is free while the app is being tested. Payments will be added before launch.',
  vipApplied:'VIP filters applied',vipMade:'VIP',freePick:'Free pick · no VIP filters',neverOk:'never drawn ✓',nowDrawnShort:'now drawn',groupMax:n=>`Max ${n} per group of ten`,
  hotNever:'Hot numbers + never drawn',hotNeverS:'Leans toward the most drawn numbers, and skips combinations that have already won',hotNeverGo:'Turn on',hotNeverOn:'On ✓',
@@ -235,7 +235,7 @@ zh:{tabs:{pick:'選號',results:'開獎結果',stats:'統計'},markets:{hk:'香�
  statsFine:(d,b)=>`統計採用自 ${d} 起（現行玩法開始）的期數。${b?`次數只計算正選號碼，不包括${b}。`:''}`,
  source:'開獎資料：香港賽馬會、台灣彩券、新加坡博彩、lotto.de、lottochaos.com（CC BY 4.0）、lotto-predictions.com（CC BY 4.0）、The Lott，經公開 GitHub 資料集取得。本程式與任何彩票營運機構無關；請以官方公佈為準。',
  updated:d=>`開獎結果更新至 ${d}`,checking:'正在檢查最新結果…',live:'已是最新',offline:'未能檢查最新結果，現顯示已儲存的結果。',
- vip:'VIP',goVip:'成為 VIP',vipTitle:'VIP 篩選',vipLocked:'解鎖熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',seeVip:'了解 VIP',
+ vip:'VIP',goVip:'成為 VIP',vipTitle:'VIP 篩選',vipLocked:'解鎖熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',vipLockedApp:'完全無廣告，另加熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',noAds:'完全無廣告',seeVip:'了解 VIP',
  watchAd:'看廣告',watchAdS:'看一段短廣告，即可試用一次 VIP 篩選。',adLoading:'載入中…',trialOn:'下一次產生號碼可使用 VIP 功能。',adFailed:'暫時沒有廣告，請稍後再試。',privacyPolicy:'私隱政策',privacySettings:'私隱設定',payTester:'測試版：測試期間 VIP 免費使用，正式推出前會加入付款功能。',
  vipApplied:'已套用 VIP 篩選',vipMade:'VIP',freePick:'免費選號 · 未套用 VIP 篩選',neverOk:'從未開出 ✓',nowDrawnShort:'已開出',groupMax:n=>`每個十位組最多 ${n} 個`,
  hotNever:'熱門號碼＋從未開出',hotNeverS:'偏向最常開出的號碼，並略過曾經開出的組合',hotNeverGo:'開啟',hotNeverOn:'已開啟 ✓',
@@ -268,6 +268,14 @@ let current=[],notice='',status={};
 const t=()=>T[S.lang];
 const G=()=>GAMES[S.game[S.market]];
 const gid=()=>S.game[S.market];
+const AD_RULE={every:5,gapMs:180000,perDay:4};
+function adPace(){if(!NATIVE)return;const today=new Date().toISOString().slice(0,10);let a=store.get('ads',null);
+  if(!a){a={first:today,day:today,shown:0,gens:0,last:0}}
+  if(a.day!==today){a.day=today;a.shown=0}
+  a.gens++;
+  if(a.first!==today&&a.gens>=AD_RULE.every&&a.shown<AD_RULE.perDay&&Date.now()-a.last>=AD_RULE.gapMs){a.gens=0;post({type:'interstitial'})}
+  store.set('ads',a)}
+function adShown(){const a=store.get('ads',null);if(!a)return;a.shown++;a.last=Date.now();store.set('ads',a)}
 const persist=()=>{store.set('state',S);store.set('filters',F);store.set('saved',saved);store.set('vip',vip&&!trialOnce)};
 
 /* ---------- data ---------- */
@@ -396,7 +404,7 @@ function generate(){
   }
   const meta=vipMeta();for(const e of out)e.vip=meta;
   current=out;if(out.length<n)notice=t().tooStrict(out.length);
-  if(trialOnce){trialOnce=false;vip=false;if(S.many>5)S.many=5}else if(!vip)post({type:'generated'});
+  if(trialOnce){trialOnce=false;vip=false;if(S.many>5)S.many=5}else if(!vip)adPace();
   render(true);
 }
 
@@ -489,7 +497,7 @@ function pickHTML(){
   // VIP
   const P=poolSize(),gs=groupsOf(c);
   h+=`<div class="card vipcard ${vip?'':'locked'}"><h2>${L.vipTitle}<span class="badge">${L.vip}</span></h2>`;
-  if(!vip)h+=`<div class="lockbar"><span>${L.vipLocked}</span><button class="small" data-act="pay">${L.seeVip}</button></div>`+(NATIVE?`<div class="lockbar"><span>${L.watchAdS}</span><button class="small" data-act="reward" ${adBusy?'disabled':''}>${adBusy?L.adLoading:L.watchAd}</button></div>`:'');
+  if(!vip)h+=`<div class="lockbar"><span>${NATIVE?L.vipLockedApp:L.vipLocked}</span><button class="small" data-act="pay">${L.seeVip}</button></div>`+(NATIVE?`<div class="lockbar"><span>${L.watchAdS}</span><button class="small" data-act="reward" ${adBusy?'disabled':''}>${adBusy?L.adLoading:L.watchAd}</button></div>`:'');
   if(trialOnce)h+=`<div class="lockbar"><span>${L.trialOn}</span></div>`;
   const hotOn=vip&&F.never&&S.method==='frequent';
   h+=`<div class="f" style="border-top:0"><div><div class="t">${L.hotNever}</div><small>${L.hotNeverS}</small></div><button class="small ${hotOn?'on':''}" data-act="hotnever">${hotOn?L.hotNeverOn:L.hotNeverGo}</button></div>`;
@@ -543,7 +551,7 @@ function statsHTML(){
   h+=`<p class="fine">${L.statsFine(fmtDate(rows.length?D[g].rows[D[g].rows.length-1].d:c.since),c.bonus.name[S.lang])}</p>`;
   return h+'</div>';
 }
-function openPay(){const L=t();$('pay').innerHTML=`<h3 id="payT">${L.payTitle}</h3><p class="sub">${L.payPrice}</p><ul>${L.payList.map(x=>`<li>${x}</li>`).join('')}</ul>
+function openPay(){const L=t();$('pay').innerHTML=`<h3 id="payT">${L.payTitle}</h3><p class="sub">${L.payPrice}</p><ul>${(NATIVE?[L.noAds,...L.payList]:L.payList).map(x=>`<li>${x}</li>`).join('')}</ul>
   <button class="go goldgo" data-act="subscribe">${vip?L.payEnd:L.payGo}</button><p class="note" style="text-align:center">${NATIVE&&NCFG.testerPreview?L.payTester:L.payDemo}</p><button class="ghost" data-act="close">${L.notNow}</button>`;
   $('sheet').hidden=false;$('pay').querySelector('[data-act=subscribe]').focus()}
 function closePay(){$('sheet').hidden=true}
@@ -612,6 +620,7 @@ window.lpNative={
   rewardGranted(){adBusy=false;trialOnce=true;vip=true;current=[];render()},
   rewardFailed(){adBusy=false;notice=t().adFailed;render()},
   rewardCancelled(){adBusy=false;render()},
+  interstitialShown(){adShown()},
   setPrivacyRequired(b){privacyReq=!!b;render()},
   setVip(b){vip=!!b;trialOnce=false;current=[];render()}
 };
