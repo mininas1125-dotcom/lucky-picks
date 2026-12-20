@@ -100,6 +100,8 @@ export default function App() {
   const webVip = useRef<boolean | null>(null);
   const webPrice = useRef('');
   const webTrial = useRef(0);
+  const pending = useRef(false);
+  const handledTx = useRef(new Set<string>());
   const interstitialLoaded = useRef(false);
 
   const callWeb = useCallback((js: string) => {
@@ -125,23 +127,61 @@ export default function App() {
     }
   }, [pushVip]);
 
-  useEffect(() => {
-    if (TESTER_PREVIEW) return;
-    const onPurchase = purchaseUpdatedListener(async (purchase: Purchase) => {
+  // One place that unlocks VIP, whichever way the purchase result arrives.
+  const completePurchase = useCallback(
+    async (purchase: Purchase) => {
       if (purchase.productId !== VIP_SKU) return;
+      const key = purchase.transactionId ?? purchase.id ?? '';
+      if (key && handledTx.current.has(key)) return;
+      if (key) handledTx.current.add(key);
       try {
         await finishTransaction({ purchase, isConsumable: false });
       } catch {
         // Already finished/acknowledged.
       }
+      pending.current = false;
       webVip.current = true;
       webTrial.current = 0;
       callWeb('lpNative.setTrial(0)');
       callWeb('lpNative.purchaseDone(true)');
+    },
+    [callWeb],
+  );
+
+  // If neither the listener nor the call reported back, ask the store directly.
+  const settlePending = useCallback(async () => {
+    if (!pending.current) return;
+    try {
+      const subs = await getActiveSubscriptions([VIP_SKU]);
+      if (!pending.current) return;
+      pending.current = false;
+      if (subs.some((s) => s.productId === VIP_SKU && s.isActive)) {
+        webVip.current = true;
+        callWeb('lpNative.purchaseDone(true)');
+      } else {
+        callWeb('lpNative.purchaseDone(false)');
+      }
+    } catch {
+      pending.current = false;
+      callWeb('lpNative.purchaseDone(false,t().buyFailed)');
+    }
+  }, [callWeb]);
+
+  useEffect(() => {
+    if (TESTER_PREVIEW) return;
+    const onPurchase = purchaseUpdatedListener((purchase: Purchase) => {
+      completePurchase(purchase);
     });
     const onError = purchaseErrorListener((err) => {
-      const cancelled = String(err.code ?? '').toLowerCase().includes('cancel');
-      callWeb(`lpNative.purchaseDone(false${cancelled ? '' : ',t().buyFailed'})`);
+      if (!pending.current) return;
+      pending.current = false;
+      const code = String(err.code ?? '');
+      const cancelled = code.toLowerCase().includes('cancel');
+      callWeb(
+        cancelled
+          ? 'lpNative.purchaseDone(false)'
+          : `lpNative.purchaseDone(false,t().buyFailed+${JSON.stringify(code ? ` (${code})` : '')})`,
+      );
     });
     (async () => {
       try {
@@ -188,14 +228,16 @@ export default function App() {
       }
     })();
     const appState = AppState.addEventListener('change', (s) => {
-      if (s === 'active') refreshVip();
+      if (s !== 'active') return;
+      if (pending.current) setTimeout(settlePending, 2500);
+      else refreshVip();
     });
     return () => {
       onPurchase.remove();
       onError.remove();
       appState.remove();
     };
-  }, [callWeb, refreshVip]);
+  }, [callWeb, completePurchase, refreshVip, settlePending]);
 
   const buyVip = useCallback(async () => {
     if (!iapReady.current) {
@@ -209,18 +251,32 @@ export default function App() {
       const withToken = offers.filter((o) => !!o.offerTokenAndroid);
       const chosen = withToken.find((o) => o.paymentMode === 'free-trial') ?? withToken[0];
       const androidOffers = chosen ? [{ sku: VIP_SKU, offerToken: chosen.offerTokenAndroid as string }] : [];
-      await requestPurchase({
+      pending.current = true;
+      const result = await requestPurchase({
         type: 'subs',
         request: {
           apple: { sku: VIP_SKU },
           google: { skus: [VIP_SKU], subscriptionOffers: androidOffers.length ? androidOffers : null },
         },
       });
-      // Result arrives through purchaseUpdatedListener / purchaseErrorListener.
-    } catch {
-      callWeb('lpNative.purchaseDone(false,t().buyFailed)');
+      const list = Array.isArray(result) ? result : result ? [result] : [];
+      const vip = list.find((x) => x.productId === VIP_SKU);
+      if (vip) await completePurchase(vip);
+      // Otherwise the listeners report back; as a safety net we check the store when the
+      // app comes back to the front (after Apple's sheet closes) and again after a minute.
+      setTimeout(settlePending, 60000);
+    } catch (e) {
+      if (!pending.current) return;
+      pending.current = false;
+      const code = String((e as { code?: string })?.code ?? '');
+      const cancelled = code.toLowerCase().includes('cancel');
+      callWeb(
+        cancelled
+          ? 'lpNative.purchaseDone(false)'
+          : `lpNative.purchaseDone(false,t().buyFailed+${JSON.stringify(code ? ` (${code})` : '')})`,
+      );
     }
-  }, [callWeb]);
+  }, [callWeb, completePurchase, settlePending]);
 
   const restoreVip = useCallback(async () => {
     try {
