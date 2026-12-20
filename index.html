@@ -201,7 +201,7 @@ en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',t
  source:'Results data: HKJC, Taiwan Lottery, Singapore Pools, lotto.de, lottochaos.com (CC BY 4.0), lotto-predictions.com (CC BY 4.0), The Lott (Australia), via public GitHub datasets. Not affiliated with any lottery operator; check results with the official operator.',
  updated:d=>`Results up to ${d}`,checking:'Checking for new results…',live:'Up to date',offline:"Couldn't check for new results. Showing saved results.",
  vip:'VIP',goVip:'Go VIP',vipTitle:'VIP filters',vipLocked:'Unlock hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',vipLockedApp:'No ads, plus hot + never-drawn picks, filters, up to 50 lines and unlimited saves.',noAds:'No ads – ever',seeVip:'See VIP',
- usd299:'US$2.99',payPriceReal:p=>p+' a month · auto-renews · cancel anytime',payGoReal:p=>'Subscribe – '+p+'/month',youAreVip:'You are a VIP member. Thank you!',manageSub:'Manage subscription',subTerms:s=>'Payment is charged to your '+s+' account. The subscription renews automatically each month unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your account settings.',restore:'Restore purchases',termsUse:'Terms of Use',welcomeVip:'Welcome to VIP! Ads are off and all VIP filters are unlocked.',restored:'Your VIP subscription has been restored.',nothingRestored:'No active VIP subscription was found for this account.',buyFailed:'The purchase did not complete. Please try again.',
+ usd299:'US$2.99',payPriceReal:p=>p+' a month · auto-renews · cancel anytime',trialPrice:(d,p)=>d+' days free, then '+p+' a month',trialGo:d=>'Start '+d+'-day free trial',trialThen:(d,p)=>'Free for '+d+' days, then '+p+'/month. Cancel at least 24 hours before the trial ends and you won’t be charged.',tryFree:d=>d+' days free',payGoReal:p=>'Subscribe – '+p+'/month',youAreVip:'You are a VIP member. Thank you!',manageSub:'Manage subscription',subTerms:s=>'Payment is charged to your '+s+' account. The subscription renews automatically each month unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your account settings.',restore:'Restore purchases',termsUse:'Terms of Use',welcomeVip:'Welcome to VIP! Ads are off and all VIP filters are unlocked.',restored:'Your VIP subscription has been restored.',nothingRestored:'No active VIP subscription was found for this account.',buyFailed:'The purchase did not complete. Please try again.',
  watchAd:'Watch ad',watchAdS:'Watch a short ad to try VIP filters for one generate.',adLoading:'Loading…',trialOn:'VIP unlocked for your next generate.',adFailed:'No ad is available right now. Please try again later.',privacyPolicy:'Privacy policy',privacySettings:'Privacy settings',payTester:'Testing version: VIP is free while the app is being tested. Payments will be added before launch.',
  vipApplied:'VIP filters applied',vipMade:'VIP',freePick:'Free pick · no VIP filters',neverOk:'never drawn ✓',nowDrawnShort:'now drawn',groupMax:n=>`Max ${n} per group of ten`,
  hotNever:'Hot numbers + never drawn',hotNeverS:'Leans toward the most drawn numbers, and skips combinations that have already won',hotNeverGo:'Turn on',hotNeverOn:'On ✓',
@@ -237,7 +237,7 @@ zh:{tabs:{pick:'選號',results:'開獎結果',stats:'統計'},markets:{hk:'香�
  source:'開獎資料：香港賽馬會、台灣彩券、新加坡博彩、lotto.de、lottochaos.com（CC BY 4.0）、lotto-predictions.com（CC BY 4.0）、The Lott（澳洲），經公開 GitHub 資料集取得。本程式與任何彩票營運機構無關；請以官方公佈為準。',
  updated:d=>`開獎結果更新至 ${d}`,checking:'正在檢查最新結果…',live:'已是最新',offline:'未能檢查最新結果，現顯示已儲存的結果。',
  vip:'VIP',goVip:'成為 VIP',vipTitle:'VIP 篩選',vipLocked:'解鎖熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',vipLockedApp:'完全無廣告，另加熱門＋從未開出、篩選條件、每次最多 50 注及無限儲存。',noAds:'完全無廣告',seeVip:'了解 VIP',
- usd299:'US$2.99',payPriceReal:p=>'每月 '+p+' · 自動續訂 · 可隨時取消',payGoReal:p=>'訂閱 – 每月 '+p,youAreVip:'你已是 VIP 會員，多謝支持！',manageSub:'管理訂閱',subTerms:s=>'費用會從你的 '+s+' 帳戶扣除。訂閱每月自動續期，除非在本期結束前最少 24 小時取消。你可在帳戶設定中管理或取消訂閱。',restore:'恢復購買',termsUse:'使用條款',welcomeVip:'歡迎成為 VIP！廣告已關閉，所有 VIP 篩選已解鎖。',restored:'已恢復你的 VIP 訂閱。',nothingRestored:'此帳戶沒有有效的 VIP 訂閱。',buyFailed:'購買未完成，請再試一次。',
+ usd299:'US$2.99',payPriceReal:p=>'每月 '+p+' · 自動續訂 · 可隨時取消',trialPrice:(d,p)=>'免費試用 '+d+' 日，之後每月 '+p,trialGo:d=>'開始 '+d+' 日免費試用',trialThen:(d,p)=>'首 '+d+' 日免費，之後每月 '+p+'。在試用期結束前最少 24 小時取消，便不會收費。',tryFree:d=>'免費試用 '+d+' 日',payGoReal:p=>'訂閱 – 每月 '+p,youAreVip:'你已是 VIP 會員，多謝支持！',manageSub:'管理訂閱',subTerms:s=>'費用會從你的 '+s+' 帳戶扣除。訂閱每月自動續期，除非在本期結束前最少 24 小時取消。你可在帳戶設定中管理或取消訂閱。',restore:'恢復購買',termsUse:'使用條款',welcomeVip:'歡迎成為 VIP！廣告已關閉，所有 VIP 篩選已解鎖。',restored:'已恢復你的 VIP 訂閱。',nothingRestored:'此帳戶沒有有效的 VIP 訂閱。',buyFailed:'購買未完成，請再試一次。',
  watchAd:'看廣告',watchAdS:'看一段短廣告，即可試用一次 VIP 篩選。',adLoading:'載入中…',trialOn:'下一次產生號碼可使用 VIP 功能。',adFailed:'暫時沒有廣告，請稍後再試。',privacyPolicy:'私隱政策',privacySettings:'私隱設定',payTester:'測試版：測試期間 VIP 免費使用，正式推出前會加入付款功能。',
  vipApplied:'已套用 VIP 篩選',vipMade:'VIP',freePick:'免費選號 · 未套用 VIP 篩選',neverOk:'從未開出 ✓',nowDrawnShort:'已開出',groupMax:n=>`每個十位組最多 ${n} 個`,
  hotNever:'熱門號碼＋從未開出',hotNeverS:'偏向最常開出的號碼，並略過曾經開出的組合',hotNeverGo:'開啟',hotNeverOn:'已開啟 ✓',
@@ -450,7 +450,7 @@ function render(pop){
   const L=t(),c=G(),g=gid(),d=D[g],latest=d.rows[0];
   document.documentElement.lang=S.lang==='zh'?'zh-Hant':'en';
   let h=`<div class="topbar"><div class="chips">`+MARKETS.map(m=>`<button class="chip" data-act="market" data-v="${m.id}" aria-pressed="${m.id===S.market}">${L.markets[m.id]}</button>`).join('')+
-    `</div><button class="iconbtn" data-act="lang">${L.lang}</button><button class="iconbtn vip ${vip?'on':''}" data-act="pay">${vip?'VIP ✓':L.goVip}</button></div>`;
+    `</div><button class="iconbtn" data-act="lang">${L.lang}</button><button class="iconbtn vip ${vip?'on':''}" data-act="pay">${vip?'VIP ✓':NATIVE&&trialDays>0&&!NCFG.testerPreview?L.tryFree(trialDays):L.goVip}</button></div>`;
   const mk=MARKETS.find(m=>m.id===S.market);
   if(mk.games.length>1)h+=seg('game',mk.games.map(x=>[x,GAMES[x].name[S.lang]]),g,'class="seg gameseg"').replace('class="seg" class="seg gameseg"','class="seg gameseg"');
   h+=`<h1>${c.name[S.lang]}</h1>`;
@@ -499,7 +499,7 @@ function pickHTML(){
   // VIP
   const P=poolSize(),gs=groupsOf(c);
   h+=`<div class="card vipcard ${vip?'':'locked'}"><h2>${L.vipTitle}<span class="badge">${L.vip}</span></h2>`;
-  if(!vip)h+=`<div class="lockbar"><span>${NATIVE?L.vipLockedApp:L.vipLocked}</span><button class="small" data-act="pay">${L.seeVip}</button></div>`+(NATIVE?`<div class="lockbar"><span>${L.watchAdS}</span><button class="small" data-act="reward" ${adBusy?'disabled':''}>${adBusy?L.adLoading:L.watchAd}</button></div>`:'');
+  if(!vip)h+=`<div class="lockbar"><span>${NATIVE?L.vipLockedApp:L.vipLocked}</span><button class="small" data-act="pay">${NATIVE&&trialDays>0?L.tryFree(trialDays):L.seeVip}</button></div>`+(NATIVE?`<div class="lockbar"><span>${L.watchAdS}</span><button class="small" data-act="reward" ${adBusy?'disabled':''}>${adBusy?L.adLoading:L.watchAd}</button></div>`:'');
   if(trialOnce)h+=`<div class="lockbar"><span>${L.trialOn}</span></div>`;
   const hotOn=vip&&F.never&&S.method==='frequent';
   h+=`<div class="f" style="border-top:0"><div><div class="t">${L.hotNever}</div><small>${L.hotNeverS}</small></div><button class="small ${hotOn?'on':''}" data-act="hotnever">${hotOn?L.hotNeverOn:L.hotNeverGo}</button></div>`;
@@ -553,12 +553,12 @@ function statsHTML(){
   h+=`<p class="fine">${L.statsFine(fmtDate(rows.length?D[g].rows[D[g].rows.length-1].d:c.since),c.bonus.name[S.lang])}</p>`;
   return h+'</div>';
 }
-let storePrice='',buying=false;
-function openPay(){const L=t();const real=NATIVE&&!NCFG.testerPreview;const price=storePrice||L.usd299;
-  let h=`<h3 id="payT">${L.payTitle}</h3><p class="sub">${real?L.payPriceReal(price):L.payPrice}</p><ul>${(NATIVE?[L.noAds,...L.payList]:L.payList).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+let storePrice='',buying=false,trialDays=0;
+function openPay(){const L=t();const real=NATIVE&&!NCFG.testerPreview;const price=storePrice||L.usd299;const tr=real&&!vip&&trialDays>0;
+  let h=`<h3 id="payT">${L.payTitle}</h3><p class="sub">${tr?L.trialPrice(trialDays,price):real?L.payPriceReal(price):L.payPrice}</p><ul>${(NATIVE?[L.noAds,...L.payList]:L.payList).map(x=>`<li>${x}</li>`).join('')}</ul>`;
   if(real){
     h+=vip?`<p class="note" style="text-align:center">${L.youAreVip}</p><button class="go goldgo" data-act="manage">${L.manageSub}</button>`
-          :`<button class="go goldgo" data-act="subscribe" ${buying?'disabled':''}>${buying?L.adLoading:L.payGoReal(price)}</button>`;
+          :`<button class="go goldgo" data-act="subscribe" ${buying?'disabled':''}>${buying?L.adLoading:tr?L.trialGo(trialDays):L.payGoReal(price)}</button>`+(tr?`<p class="note" style="text-align:center"><b>${L.trialThen(trialDays,price)}</b></p>`:'');
     h+=`<p class="note" style="text-align:center">${L.subTerms(NCFG.platform==='android'?'Google Play':'Apple ID')}</p>
       <p class="note" style="text-align:center"><a href="#" data-act="restore">${L.restore}</a> · <a href="privacy.html">${L.privacyPolicy}</a>${NCFG.platform==='ios'?` · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">${L.termsUse}</a>`:''}</p>`;
   }else h+=`<button class="go goldgo" data-act="subscribe">${vip?L.payEnd:L.payGo}</button><p class="note" style="text-align:center">${NATIVE&&NCFG.testerPreview?L.payTester:L.payDemo}</p>`;
@@ -636,6 +636,7 @@ window.lpNative={
   setPrivacyRequired(b){privacyReq=!!b;render()},
   setVip(b){const was=vip;vip=!!b;trialOnce=false;if(!vip&&S.many>5)S.many=5;if(was!==vip)current=[];persist();render()},
   setPrice(p){storePrice=p||''},
+  setTrial(d){trialDays=Math.max(0,d|0);render()},
   purchaseDone(ok,msg){buying=false;if(ok){vip=true;trialOnce=false;current=[];persist();closePay();notice=t().welcomeVip}else{if(msg)notice=msg;if(!$('sheet').hidden)openPay()}render()},
   restoreDone(found){if(found){vip=true;current=[];persist();closePay();notice=t().restored}else notice=t().nothingRestored;if(!$('sheet').hidden)openPay();render()}
 };

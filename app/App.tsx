@@ -6,6 +6,7 @@ import {
   finishTransaction,
   getActiveSubscriptions,
   initConnection,
+  isEligibleForIntroOfferIOS,
   purchaseErrorListener,
   purchaseUpdatedListener,
   requestPurchase,
@@ -13,7 +14,19 @@ import {
   type Product,
   type ProductSubscription,
   type Purchase,
+  type SubscriptionOffer,
 } from 'expo-iap';
+
+const trialOffer = (p: unknown): SubscriptionOffer | null => {
+  const offers = (p as { subscriptionOffers?: SubscriptionOffer[] | null } | null)?.subscriptionOffers ?? [];
+  return offers.find((o) => o.paymentMode === 'free-trial') ?? null;
+};
+
+const offerDays = (o: SubscriptionOffer): number => {
+  const per = { day: 1, week: 7, month: 30, year: 365 } as Record<string, number>;
+  const unit = per[o.period?.unit ?? ''] ?? 0;
+  return unit * (o.period?.value ?? 1) * (o.periodCount ?? o.numberOfPeriodsIOS ?? 1);
+};
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -86,6 +99,7 @@ export default function App() {
   const vipProduct = useRef<Product | ProductSubscription | null>(null);
   const webVip = useRef<boolean | null>(null);
   const webPrice = useRef('');
+  const webTrial = useRef(0);
   const interstitialLoaded = useRef(false);
 
   const callWeb = useCallback((js: string) => {
@@ -121,6 +135,8 @@ export default function App() {
         // Already finished/acknowledged.
       }
       webVip.current = true;
+      webTrial.current = 0;
+      callWeb('lpNative.setTrial(0)');
       callWeb('lpNative.purchaseDone(true)');
     });
     const onError = purchaseErrorListener((err) => {
@@ -138,6 +154,16 @@ export default function App() {
           webPrice.current = p.displayPrice;
           callWeb(`lpNative.setPrice(${JSON.stringify(p.displayPrice)})`);
         }
+        // Free trial: Google only lists offers this account can still use;
+        // Apple lists it always, so ask StoreKit whether this Apple ID is eligible.
+        const trial = trialOffer(p);
+        let eligible = !!trial;
+        if (trial && Platform.OS === 'ios') {
+          const group = (p as { subscriptionGroupIdIOS?: string | null }).subscriptionGroupIdIOS;
+          eligible = group ? await isEligibleForIntroOfferIOS(group).catch(() => false) : false;
+        }
+        webTrial.current = trial && eligible ? offerDays(trial) : 0;
+        callWeb(`lpNative.setTrial(${webTrial.current})`);
         await refreshVip();
       } catch {
         // Billing not available on this device.
@@ -161,10 +187,10 @@ export default function App() {
     try {
       const p = vipProduct.current as ProductSubscription | null;
       const offers = (p && 'subscriptionOffers' in p ? p.subscriptionOffers : null) ?? [];
-      const androidOffers = offers
-        .filter((o) => !!o.offerTokenAndroid)
-        .slice(0, 1)
-        .map((o) => ({ sku: VIP_SKU, offerToken: o.offerTokenAndroid as string }));
+      // Prefer the free-trial offer when the account still qualifies, else the plain monthly plan.
+      const withToken = offers.filter((o) => !!o.offerTokenAndroid);
+      const chosen = withToken.find((o) => o.paymentMode === 'free-trial') ?? withToken[0];
+      const androidOffers = chosen ? [{ sku: VIP_SKU, offerToken: chosen.offerTokenAndroid as string }] : [];
       await requestPurchase({
         type: 'subs',
         request: {
@@ -292,6 +318,7 @@ export default function App() {
           callWeb(`lpNative.setPrivacyRequired(${privacyRequired})`);
           if (webPrice.current) callWeb(`lpNative.setPrice(${JSON.stringify(webPrice.current)})`);
           if (webVip.current !== null) callWeb(`lpNative.setVip(${webVip.current})`);
+          if (webTrial.current) callWeb(`lpNative.setTrial(${webTrial.current})`);
           break;
         case 'buy':
           buyVip();
