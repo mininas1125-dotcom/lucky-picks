@@ -52,12 +52,38 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          # Rebuild a clean PEM file whatever happened to spacing/line breaks when pasting on a phone.
+          python3 - "$RUNNER_TEMP/keys/AuthKey.p8" <<'PY'
+          import base64, os, re, sys
+          raw = os.environ["ASC_KEY_P8"]
+          for d in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212":
+              raw = raw.replace(d, "-")
+          m = re.search(r"-+\s*BEGIN PRIVATE KEY\s*-+(.*?)-+\s*END PRIVATE KEY\s*-+", raw, re.S)
+          body = m.group(1) if m else raw
+          if not m:
+              print("No BEGIN/END lines found; treating the secret as the key body (or base64 of the file).")
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          try:
+              der = base64.b64decode(body + "=" * (-len(body) % 4))
+          except Exception as e:
+              sys.exit(f"::error::ASC_KEY_P8 is not valid base64 ({e}).")
+          if der.lstrip().startswith(b"-----BEGIN"):
+              txt = der.decode()
+              body = re.sub(r"[^A-Za-z0-9+/=]", "", re.search(r"KEY-+(.*?)-+END", txt, re.S).group(1))
+              der = base64.b64decode(body)
+          if not (der[:1] == b"\x30" and 100 < len(der) < 400):
+              sys.exit(f"::error::ASC_KEY_P8 does not look like an App Store Connect key (decoded {len(der)} bytes). Copy the whole .p8 text again.")
+          b64 = base64.b64encode(der).decode()
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(b64[i:i+64] for i in range(0, len(b64), 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(sys.argv[1], "w").write(pem)
+          print(f"Key file OK ({len(der)} bytes).")
+          PY
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
 
       - name: Archive (Apple signs automatically)
         working-directory: app/ios
         run: |
+          set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
           PLIST="$SCHEME/Info.plist"
           BUILD_NO=$(( 100 + GITHUB_RUN_NUMBER ))
