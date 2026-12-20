@@ -156,7 +156,25 @@ export default function App() {
         }
         // Free trial: Google only lists offers this account can still use;
         // Apple lists it always, so ask StoreKit whether this Apple ID is eligible.
-        const trial = trialOffer(p);
+        // Some StoreKit builds report the intro offer only in the introductoryPrice*IOS fields.
+        let trial = trialOffer(p);
+        const ip = p as {
+          introductoryPricePaymentModeIOS?: string;
+          introductoryPriceSubscriptionPeriodIOS?: string | null;
+          introductoryPriceNumberOfPeriodsIOS?: string | null;
+        } | null;
+        if (!trial && Platform.OS === 'ios' && ip?.introductoryPricePaymentModeIOS === 'free-trial') {
+          const unit = ip.introductoryPriceSubscriptionPeriodIOS ?? 'week';
+          trial = {
+            id: 'intro',
+            displayPrice: '0',
+            price: 0,
+            type: 'introductory',
+            paymentMode: 'free-trial',
+            period: { unit: unit === 'empty' ? 'unknown' : unit, value: 1 },
+            periodCount: Number(ip.introductoryPriceNumberOfPeriodsIOS ?? '1') || 1,
+          } as SubscriptionOffer;
+        }
         let eligible = !!trial;
         if (trial && Platform.OS === 'ios') {
           const group = (p as { subscriptionGroupIdIOS?: string | null }).subscriptionGroupIdIOS;
