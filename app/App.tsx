@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
+import {
+  deepLinkToSubscriptions,
+  fetchProducts,
+  finishTransaction,
+  getActiveSubscriptions,
+  initConnection,
+  purchaseErrorListener,
+  purchaseUpdatedListener,
+  requestPurchase,
+  restorePurchases,
+  type Product,
+  type ProductSubscription,
+  type Purchase,
+} from 'expo-iap';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
@@ -21,8 +35,12 @@ import WEB_HTML from './src/webapp';
 // `privacy.html` resolve to the GitHub Pages site.
 const BASE_URL = 'https://mininas1125-dotcom.github.io/lucky-picks/';
 
-// While the app is in closed testing VIP is free (no billing yet).
-const TESTER_PREVIEW = true;
+// Real subscriptions are on. Set to true only for a build where VIP should be free.
+const TESTER_PREVIEW = false;
+
+// Same product ID in App Store Connect and Google Play Console.
+const VIP_SKU = 'luckypicks_vip_monthly';
+const PACKAGE = 'com.swiftadhk.luckypicks';
 
 const IDS = {
   android: {
@@ -53,6 +71,9 @@ type WebMsg =
   | { type: 'interstitial' }
   | { type: 'rewarded' }
   | { type: 'privacy' }
+  | { type: 'buy' }
+  | { type: 'restore' }
+  | { type: 'manage' }
   | { type: 'screen'; tab: string; vip: boolean };
 
 export default function App() {
@@ -61,11 +82,113 @@ export default function App() {
   const [privacyRequired, setPrivacyRequired] = useState(false);
   const [screen, setScreen] = useState({ tab: 'pick', vip: false });
   const interstitial = useRef<InterstitialAd | null>(null);
+  const iapReady = useRef(false);
+  const vipProduct = useRef<Product | ProductSubscription | null>(null);
+  const webVip = useRef<boolean | null>(null);
+  const webPrice = useRef('');
   const interstitialLoaded = useRef(false);
 
   const callWeb = useCallback((js: string) => {
     web.current?.injectJavaScript(`try{${js}}catch(e){};true;`);
   }, []);
+
+  const pushVip = useCallback(
+    (active: boolean) => {
+      webVip.current = active;
+      callWeb(`lpNative.setVip(${active})`);
+    },
+    [callWeb],
+  );
+
+  // Ask the store whether this account has an active VIP subscription.
+  const refreshVip = useCallback(async () => {
+    if (!iapReady.current || TESTER_PREVIEW) return;
+    try {
+      const subs = await getActiveSubscriptions([VIP_SKU]);
+      pushVip(subs.some((s) => s.productId === VIP_SKU && s.isActive));
+    } catch {
+      // Store unreachable: keep whatever the page already has.
+    }
+  }, [pushVip]);
+
+  useEffect(() => {
+    if (TESTER_PREVIEW) return;
+    const onPurchase = purchaseUpdatedListener(async (purchase: Purchase) => {
+      if (purchase.productId !== VIP_SKU) return;
+      try {
+        await finishTransaction({ purchase, isConsumable: false });
+      } catch {
+        // Already finished/acknowledged.
+      }
+      webVip.current = true;
+      callWeb('lpNative.purchaseDone(true)');
+    });
+    const onError = purchaseErrorListener((err) => {
+      const cancelled = String(err.code ?? '').toLowerCase().includes('cancel');
+      callWeb(`lpNative.purchaseDone(false${cancelled ? '' : ',t().buyFailed'})`);
+    });
+    (async () => {
+      try {
+        await initConnection();
+        iapReady.current = true;
+        const products = await fetchProducts({ skus: [VIP_SKU], type: 'subs' });
+        const p = (products ?? [])[0] ?? null;
+        vipProduct.current = p as Product | ProductSubscription | null;
+        if (p?.displayPrice) {
+          webPrice.current = p.displayPrice;
+          callWeb(`lpNative.setPrice(${JSON.stringify(p.displayPrice)})`);
+        }
+        await refreshVip();
+      } catch {
+        // Billing not available on this device.
+      }
+    })();
+    const appState = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refreshVip();
+    });
+    return () => {
+      onPurchase.remove();
+      onError.remove();
+      appState.remove();
+    };
+  }, [callWeb, refreshVip]);
+
+  const buyVip = useCallback(async () => {
+    if (!iapReady.current) {
+      callWeb('lpNative.purchaseDone(false,t().buyFailed)');
+      return;
+    }
+    try {
+      const p = vipProduct.current as ProductSubscription | null;
+      const offers = (p && 'subscriptionOffers' in p ? p.subscriptionOffers : null) ?? [];
+      const androidOffers = offers
+        .filter((o) => !!o.offerTokenAndroid)
+        .slice(0, 1)
+        .map((o) => ({ sku: VIP_SKU, offerToken: o.offerTokenAndroid as string }));
+      await requestPurchase({
+        type: 'subs',
+        request: {
+          apple: { sku: VIP_SKU },
+          google: { skus: [VIP_SKU], subscriptionOffers: androidOffers.length ? androidOffers : null },
+        },
+      });
+      // Result arrives through purchaseUpdatedListener / purchaseErrorListener.
+    } catch {
+      callWeb('lpNative.purchaseDone(false,t().buyFailed)');
+    }
+  }, [callWeb]);
+
+  const restoreVip = useCallback(async () => {
+    try {
+      if (iapReady.current) await restorePurchases();
+      const subs = iapReady.current ? await getActiveSubscriptions([VIP_SKU]) : [];
+      const found = subs.some((s) => s.productId === VIP_SKU && s.isActive);
+      webVip.current = found;
+      callWeb(`lpNative.restoreDone(${found})`);
+    } catch {
+      callWeb('lpNative.restoreDone(false)');
+    }
+  }, [callWeb]);
 
   // Consent (UMP) first, then start the ads SDK.
   useEffect(() => {
@@ -167,6 +290,23 @@ export default function App() {
       switch (msg.type) {
         case 'ready':
           callWeb(`lpNative.setPrivacyRequired(${privacyRequired})`);
+          if (webPrice.current) callWeb(`lpNative.setPrice(${JSON.stringify(webPrice.current)})`);
+          if (webVip.current !== null) callWeb(`lpNative.setVip(${webVip.current})`);
+          break;
+        case 'buy':
+          buyVip();
+          break;
+        case 'restore':
+          restoreVip();
+          break;
+        case 'manage':
+          deepLinkToSubscriptions({ skuAndroid: VIP_SKU, packageNameAndroid: PACKAGE }).catch(() =>
+            Linking.openURL(
+              Platform.OS === 'ios'
+                ? 'https://apps.apple.com/account/subscriptions'
+                : `https://play.google.com/store/account/subscriptions?sku=${VIP_SKU}&package=${PACKAGE}`,
+            ),
+          );
           break;
         case 'interstitial':
           showInterstitial();
@@ -182,7 +322,7 @@ export default function App() {
           break;
       }
     },
-    [callWeb, showInterstitial, privacyRequired, showRewarded],
+    [buyVip, callWeb, privacyRequired, restoreVip, showInterstitial, showRewarded],
   );
 
   const showBanner = adsReady && !screen.vip && (screen.tab === 'results' || screen.tab === 'stats');

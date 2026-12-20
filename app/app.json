@@ -35,7 +35,6 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-build-properties",
       [
         "react-native-google-mobile-ads",
         {
@@ -43,6 +42,15 @@
           "iosAppId": "ca-app-pub-1692554370006495~8779887886",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "This lets us show you more relevant ads. You can still use the app if you say no."
+        }
+      ],
+      "expo-iap",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
         }
       ]
     ],
