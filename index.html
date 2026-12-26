@@ -34,6 +34,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;min-height:38px;font-size:15px;cursor:pointer;color:var(--mute)}
+.nextdraw{margin:2px 0 8px;font-size:14px;font-weight:600;color:#a16207}
 .chip.flagonly{padding:7px 9px}.chip .flag{font-size:19px;line-height:1;vertical-align:-2px}
 .chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:600}
 .iconbtn{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:40px;padding:0 12px;font-weight:700;cursor:pointer}
@@ -181,7 +182,7 @@ const DIV=[[6,0],[5,1],[5,0],[4,1],[4,0],[3,1],[3,0]]; // Mark Six divisions: [m
 /* ---------- text ---------- */
 const T={
 en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',tw:'Taiwan',sg:'Singapore',us:'United States',uk:'United Kingdom',de:'Germany',ca:'Canada',au:'Australia'},
- lang:'中文',latest:(id,d)=>id?`Latest draw ${id}, ${d}`:`Latest draw, ${d}`,rounds:'Two rounds were drawn',round:n=>`Round ${n}`,
+ lang:'中文',nextDraw:(ds,isToday)=>{const f=x=>x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});return 'Next draw: '+(ds.length>1?`${ds[0].toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})} or ${f(ds[1])}`:(isToday?'today, ':'')+f(ds[0]))},latest:(id,d)=>id?`Latest draw ${id}, ${d}`:`Latest draw, ${d}`,rounds:'Two rounds were drawn',round:n=>`Round ${n}`,
  empty:'Choose your options below, then generate your numbers.',
  gen:(n,b)=>b==='banker'?`Generate ${n} banker ${n===1?'entry':'entries'}`:b==='multiple'?`Generate ${n} multiple ${n===1?'entry':'entries'}`:`Generate ${n} ${n===1?'line':'lines'}`,
  save:'Save',saved:'Saved',remove:'Remove',betType:'Bet type',single:'Single',multiple:'Multiple',banker:'Banker',
@@ -217,7 +218,7 @@ en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',t
  million:'million',lines:'lines',entries:'entries',
  ageT:'Are you 18 or over?',ageP:'Lucky Picks is for adults only. You must be 18 or over, or the legal age to buy lottery tickets where you live if that is higher.',ageYes:'Yes, I am 18 or over',ageNo:'No',ageBlocked:'Sorry, Lucky Picks is only for adults. Please come back when you are old enough.',ageNote:'Play responsibly. Lottery is entertainment, not a way to make money.'},
 zh:{tabs:{pick:'選號',results:'開獎結果',stats:'統計'},markets:{hk:'香港',tw:'台灣',sg:'新加坡',us:'美國',uk:'英國',de:'德國',ca:'加拿大',au:'澳洲'},
- lang:'EN',latest:(id,d)=>id?`最新一期 ${id}（${d}）`:`最新一期（${d}）`,rounds:'該期開出兩輪號碼',round:n=>`第 ${n} 輪`,
+ lang:'EN',nextDraw:(ds,isToday)=>{const W='日一二三四五六';const f=x=>`${x.getMonth()+1}月${x.getDate()}日（星期${W[x.getDay()]}）`;return '下期攪珠：'+(ds.length>1?`${ds[0].getMonth()+1}月${ds[0].getDate()}日（六）或${ds[1].getDate()}日（日）`:(isToday?'今日 ':'')+f(ds[0]))},latest:(id,d)=>id?`最新一期 ${id}（${d}）`:`最新一期（${d}）`,rounds:'該期開出兩輪號碼',round:n=>`第 ${n} 輪`,
  empty:'請在下方選擇投注方式，然後產生號碼。',
  gen:(n,b)=>b==='banker'?`產生 ${n} 組膽拖`:b==='multiple'?`產生 ${n} 組複式`:`產生 ${n} 注`,
  save:'儲存',saved:'已儲存',remove:'刪除',betType:'投注方式',single:'單式',multiple:'複式',banker:'膽拖',
@@ -343,6 +344,18 @@ function refreshAll(){feedP=null;for(const g in GAMES){status[g]='checking';fetc
 function nCr(n,r){if(r<0||r>n)return 0;let v=1;for(let i=1;i<=r;i++)v=v*(n-r+i)/i;return Math.round(v)}
 const odds=c=>nCr(c.max,c.pick)*(c.bonus.max?nCr(c.bonus.max-(c.bonus.min??1)+1,c.bonus.count):1);
 const fmt=n=>Math.round(n).toLocaleString('en-US');
+// Regular draw days (0=Sun … 6=Sat). Mark Six: Tue, Thu and Sat or Sun ('we').
+const DRAW_DAYS={marksix:[2,4,'we'],twlotto:[2,5],twsuper:[1,4],toto:[1,4],powerball:[1,3,6],megamillions:[2,5],uklotto:[3,6],euromillions:[2,5],de6aus49:[3,6],eurojackpot:[2,5],lotto649:[3,6],lottomax:[2,5],ozlotto:[2],aupowerball:[4]};
+function nextDrawText(g,last){const days=DRAW_DAYS[g];if(!days||!last)return '';
+  const iso=x=>`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;
+  const s=new Date(last+'T00:00:00');s.setDate(s.getDate()+1);
+  const td=new Date(today()+'T00:00:00');const d=s<td?td:s;
+  for(let i=0;i<8;i++){const wd=d.getDay();
+    const hit=days.includes(wd)||(days.includes('we')&&(wd===6||wd===0));
+    if(hit){const out=[new Date(d)];if(days.includes('we')&&wd===6){const n=new Date(d);n.setDate(n.getDate()+1);out.push(n)}
+      return t().nextDraw(out,iso(out[0])===today())}
+    d.setDate(d.getDate()+1)}
+  return ''}
 function fmtDate(d){if(!d)return '';const x=new Date(d+'T00:00:00');return S.lang==='zh'?`${x.getFullYear()}年${x.getMonth()+1}月${x.getDate()}日`:x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
 const today=()=>{const n=new Date();return `${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())}`};
 function windowRows(g,w){const r=D[g].rows;return w==='all'?r:r.slice(0,+w)}
@@ -458,6 +471,7 @@ function render(pop){
   h+=`<h1>${c.name[S.lang]}</h1>`;
   const sameDay=d.rows.filter(r=>r.d===latest.d);
   h+=`<p class="sub">${L.latest(latest.id,fmtDate(latest.d))}</p>`;
+  {const nd=nextDrawText(g,latest.d);if(nd)h+=`<p class="nextdraw">${nd}</p>`}
   if(sameDay.length>1)h+=`<div class="round">${L.rounds}</div>`+sameDay.map(r=>lineHTML(r.m,r.x,32)).join('<div style="height:5px"></div>');
   else h+=lineHTML(latest.m,latest.x,32);
   if(S.tab==='pick')h+=pickHTML();else if(S.tab==='results')h+=resultsHTML();else h+=statsHTML();
