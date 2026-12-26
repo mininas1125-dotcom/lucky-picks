@@ -34,6 +34,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;min-height:38px;font-size:15px;cursor:pointer;color:var(--mute)}
+.chip.flagonly{padding:7px 9px}.chip .flag{font-size:19px;line-height:1;vertical-align:-2px}
 .chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:600}
 .iconbtn{flex:none;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:40px;padding:0 12px;font-weight:700;cursor:pointer}
 .vip{background:var(--gold);border-color:var(--gold);color:#241b00}
@@ -173,6 +174,7 @@ const GAMES={
  aupowerball:{market:'au',name:{en:'Powerball',zh:'澳洲強力球'},pick:7,max:35,bonus:{count:1,max:20,name:{en:'Powerball',zh:'強力球號碼'}},since:'2018-04-19',btone:()=>'violet',multi:[8,9,10,11,12],mname:{en:'System',zh:'系統'},
   src:[{url:'https://raw.githubusercontent.com/tonybjzhao/lottrun_flutter/main/docs/powerball.csv',d:'draw_date',m:['main_1','main_2','main_3','main_4','main_5','main_6','main_7'],x:['supp_1']}]}
 };
+const FLAGS={hk:'🇭🇰',tw:'🇹🇼',sg:'🇸🇬',us:'🇺🇸',uk:'🇬🇧',de:'🇩🇪',ca:'🇨🇦',au:'🇦🇺'};
 const MARKETS=[{id:'hk',games:['marksix']},{id:'tw',games:['twlotto','twsuper']},{id:'sg',games:['toto']},{id:'us',games:['powerball','megamillions']},{id:'uk',games:['uklotto','euromillions']},{id:'de',games:['de6aus49','eurojackpot']},{id:'ca',games:['lotto649','lottomax']},{id:'au',games:['ozlotto','aupowerball']}];
 const DIV=[[6,0],[5,1],[5,0],[4,1],[4,0],[3,1],[3,0]]; // Mark Six divisions: [main matches, extra needed]
 
@@ -449,8 +451,8 @@ function seg(name,opts,val,extra){return `<div class="seg" ${extra||''}>`+opts.m
 function render(pop){
   const L=t(),c=G(),g=gid(),d=D[g],latest=d.rows[0];
   document.documentElement.lang=S.lang==='zh'?'zh-Hant':'en';
-  let h=`<div class="topbar"><div class="chips">`+MARKETS.map(m=>`<button class="chip" data-act="market" data-v="${m.id}" aria-pressed="${m.id===S.market}">${L.markets[m.id]}</button>`).join('')+
-    `</div><button class="iconbtn" data-act="lang">${L.lang}</button><button class="iconbtn vip ${vip?'on':''}" data-act="pay">${vip?'VIP ✓':NATIVE&&trialDays>0&&!NCFG.testerPreview?L.tryFree(trialDays):L.goVip}</button></div>`;
+  let h=`<div class="topbar"><div class="chips">`+MARKETS.map(m=>{const on=m.id===S.market;return `<button class="chip${on?'':' flagonly'}" data-act="market" data-v="${m.id}" aria-pressed="${on}" aria-label="${L.markets[m.id]}" title="${L.markets[m.id]}"><span class="flag">${FLAGS[m.id]}</span>${on?' '+L.markets[m.id]:''}</button>`}).join('')+
+    `</div><button class="iconbtn" data-act="lang">${L.lang}</button><button class="iconbtn vip ${vip?'on':''}" data-act="pay">${vip?'VIP ✓':'★ VIP'}</button></div>`;
   const mk=MARKETS.find(m=>m.id===S.market);
   if(mk.games.length>1)h+=seg('game',mk.games.map(x=>[x,GAMES[x].name[S.lang]]),g,'class="seg gameseg"').replace('class="seg" class="seg gameseg"','class="seg gameseg"');
   h+=`<h1>${c.name[S.lang]}</h1>`;
@@ -461,7 +463,11 @@ function render(pop){
   if(S.tab==='pick')h+=pickHTML();else if(S.tab==='results')h+=resultsHTML();else h+=statsHTML();
   const st=status[g];
   h+=`<p class="fine">${st==='checking'?L.checking:st==='offline'?L.offline:L.updated(fmtDate(latest.d))}</p><p class="fine">${L.source}</p>`+(NATIVE?`<p class="fine"><a href="privacy.html">${L.privacyPolicy}</a>${privacyReq?` · <a href="#" data-act="privacy">${L.privacySettings}</a>`:''}</p>`:'');
+  const oldChips=document.querySelector('.chips'),keepX=oldChips?oldChips.scrollLeft:0;
   $('app').innerHTML=h;
+  {const ch=document.querySelector('.chips'),on=ch&&ch.querySelector('[aria-pressed=true]');
+   if(ch){ch.scrollLeft=keepX;if(on){const l=on.offsetLeft-ch.offsetLeft,r=l+on.offsetWidth;
+     if(l<ch.scrollLeft)ch.scrollLeft=l-4;else if(r>ch.scrollLeft+ch.clientWidth)ch.scrollLeft=r-ch.clientWidth+4}}}
   if(pop){const el=document.querySelector('.gen');if(el)el.classList.add('pop')}
   {const sc=S.tab+'|'+(vip?1:0);if(sc!==lastScreen){lastScreen=sc;post({type:'screen',tab:S.tab,vip:vip&&!trialOnce})}}
   $('tabs').innerHTML=['pick','results','stats'].map(x=>`<button data-act="tab" data-v="${x}" aria-pressed="${x===S.tab}">${L.tabs[x]}</button>`).join('');
