@@ -2,6 +2,10 @@ name: Build iOS app and upload to TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac runner (use macos-15-intel if Apple-chip Macs are busy)'
+        default: macos-latest
 
 concurrency:
   group: ios-build
@@ -9,7 +13,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 120
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
