@@ -1,0 +1,48 @@
+name: Retry iOS build hourly
+
+# Every hour: if the app has changed since the last successful iPhone build and no
+# iPhone build is waiting or running, start "Build iOS app and upload to TestFlight".
+# Results-only updates (data/latest.json) never trigger a build.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Decide and dispatch
+        run: |
+          set -euo pipefail
+          WF=ios-testflight.yml
+          busy=$(gh api "repos/$REPO/actions/workflows/$WF/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length')
+          if [ "$busy" != "0" ]; then echo "An iPhone build is already waiting or running."; exit 0; fi
+
+          # Newest commit that changed the app itself.
+          newest=""; newest_date=""
+          for p in app index.html .github/workflows/ios-testflight.yml; do
+            line=$(gh api "repos/$REPO/commits?path=$p&per_page=1" --jq '.[0] | (.sha + " " + .commit.committer.date)' || true)
+            [ -z "$line" ] && continue
+            sha=${line%% *}; d=${line#* }
+            if [ -z "$newest_date" ] || [[ "$d" > "$newest_date" ]]; then newest=$sha; newest_date=$d; fi
+          done
+          echo "Newest app change: $newest ($newest_date)"
+
+          built=$(gh api "repos/$REPO/actions/workflows/$WF/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          if [ -n "$built" ]; then
+            st=$(gh api "repos/$REPO/compare/$newest...$built" --jq '.status')
+            if [ "$st" = "identical" ] || [ "$st" = "ahead" ]; then
+              echo "Latest app version is already built ($built). Nothing to do."; exit 0
+            fi
+          fi
+          echo "App changed since last successful build; starting a new iPhone build."
+          gh api -X POST "repos/$REPO/actions/workflows/$WF/dispatches" -f ref=main -f 'inputs[runner]=macos-latest'
