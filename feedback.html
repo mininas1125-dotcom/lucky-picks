@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucky Picks – Feedback / 意見回饋</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8ecf0,#0f141a);--card:light-dark(#fff,#1a2129);--ink:light-dark(#1b2430,#e8edf2);--mute:light-dark(#5f6b78,#9aa7b4);--line:light-dark(#dfe5ea,#2a3440);--gold:#f2b705}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:52px;height:52px;border-radius:12px}
+.top h1{font-size:26px;line-height:1.1;margin:0}
+.lang{margin-left:auto;display:flex;gap:6px}
+.lang button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:600;font-size:14px;line-height:1;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-top:16px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:light-dark(#f6f8fa,#121820);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+.stars{display:flex;gap:6px}
+.stars button{flex:1;border:1px solid var(--line);background:light-dark(#f6f8fa,#121820);border-radius:12px;padding:10px 0;font-size:22px;cursor:pointer;color:var(--mute)}
+.stars button.on{color:var(--gold);border-color:var(--gold)}
+.send{margin-top:20px;width:100%;border:0;border-radius:14px;padding:14px;background:var(--gold);color:#1b1400;font-family:inherit;font-weight:700;font-size:17px;line-height:1;cursor:pointer}
+.alt{margin-top:12px;text-align:center}
+a{color:light-dark(#1f5fbf,#7fb0ff)}
+.done{display:none;margin-top:14px;padding:12px;border-radius:12px;background:light-dark(#eef8ee,#14261a)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="icons/web-icon-192.png" alt="">
+    <h1 data-t="title">Feedback</h1>
+    <div class="lang"><button data-l="en">EN</button><button data-l="zh">繁中</button></div>
+  </div>
+  <p class="mute" data-t="intro">Thanks for testing Lucky Picks! Tell us what works, what doesn't, and what you'd like to see.</p>
+
+  <form class="card" id="f">
+    <label data-t="rating">How do you like the app?</label>
+    <div class="stars" id="stars"></div>
+
+    <label for="kind" data-t="kind">Type of feedback</label>
+    <select id="kind"></select>
+
+    <label for="msg" data-t="msg">Your feedback</label>
+    <textarea id="msg" required></textarea>
+
+    <label for="device" data-t="device">Phone and app version (optional)</label>
+    <input id="device" autocomplete="off">
+
+    <label for="contact" data-t="contact">Your email, if you'd like a reply (optional)</label>
+    <input id="contact" type="email" autocomplete="email">
+
+    <button class="send" type="submit" data-t="send">Send feedback</button>
+    <div class="done" id="done" data-t="done">Your email app should open with your feedback filled in – just tap Send there.</div>
+    <p class="alt mute"><span data-t="alt">Email app didn't open? Write to</span> <a id="mail" href="#"></a></p>
+  </form>
+  <p class="mute" style="text-align:center"><a href="privacy.html" data-t="privacy">Privacy policy</a> · <a href="./">Lucky Picks</a></p>
+</div>
+<script>
+const TO = 'louisngan@gmail.com';
+const T = {
+  en: {title:'Feedback', intro:"Thanks for testing Lucky Picks! Tell us what works, what doesn't, and what you'd like to see.",
+    rating:'How do you like the app?', kind:'Type of feedback', msg:'Your feedback', device:'Phone and app version (optional)',
+    contact:"Your email, if you'd like a reply (optional)", send:'Send feedback',
+    done:'Your email app should open with your feedback filled in – just tap Send there.',
+    alt:"Email app didn't open? Write to", privacy:'Privacy policy',
+    kinds:['Bug or problem','Idea or suggestion','VIP / subscription','Results or data are wrong','Other'],
+    ph:{msg:'What happened, or what would you like to see?', device:'e.g. Samsung A54, Android 15, version 1.0'},
+    subject:'Lucky Picks feedback', need:'Please write your feedback first.',
+    labels:{rating:'Rating', kind:'Type', device:'Device', contact:'Reply to', lang:'Language'}},
+  zh: {title:'意見回饋', intro:'多謝你試用 Lucky Picks！歡迎告訴我們甚麼好用、甚麼有問題，以及你希望加入的功能。',
+    rating:'你覺得這個程式怎樣？', kind:'意見類別', msg:'你的意見', device:'手機型號及程式版本（選填）',
+    contact:'如需回覆，請留下電郵（選填）', send:'傳送意見',
+    done:'你的電郵程式應已開啟並填好內容，只需在那裡按「傳送」即可。',
+    alt:'電郵程式沒有開啟？請電郵至', privacy:'私隱政策',
+    kinds:['程式錯誤或問題','建議或新功能','VIP／訂閱','開獎結果或資料有誤','其他'],
+    ph:{msg:'發生了甚麼事？或你希望加入甚麼功能？', device:'例如：Samsung A54、Android 15、版本 1.0'},
+    subject:'Lucky Picks 意見回饋', need:'請先填寫你的意見。',
+    labels:{rating:'評分', kind:'類別', device:'裝置', contact:'回覆電郵', lang:'語言'}}
+};
+let lang = /^zh/i.test(navigator.language||'') ? 'zh' : 'en', stars = 0;
+try { const q = new URLSearchParams(location.search).get('lang'); if (q==='zh'||q==='en') lang = q; } catch (e) {}
+const $ = id => document.getElementById(id);
+function render(){
+  const L = T[lang];
+  document.documentElement.lang = lang==='zh' ? 'zh-Hant' : 'en';
+  document.title = 'Lucky Picks – ' + L.title;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = L[el.dataset.t]);
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l===lang));
+  const k = $('kind'), keep = k.selectedIndex;
+  k.innerHTML = L.kinds.map(x => `<option>${x}</option>`).join(''); k.selectedIndex = Math.max(0, keep);
+  $('msg').placeholder = L.ph.msg; $('device').placeholder = L.ph.device;
+  $('stars').innerHTML = [1,2,3,4,5].map(n => `<button type="button" data-s="${n}" class="${n<=stars?'on':''}" aria-label="${n}">★</button>`).join('');
+  $('mail').textContent = TO; $('mail').href = 'mailto:' + TO;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.l) { lang = b.dataset.l; render(); }
+  if (b.dataset.s) { stars = +b.dataset.s; render(); }
+});
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const L = T[lang], msg = $('msg').value.trim();
+  if (!msg) { alert(L.need); return; }
+  const body = [
+    msg, '', '———',
+    `${L.labels.rating}: ${stars ? '★'.repeat(stars) + ` (${stars}/5)` : '-'}`,
+    `${L.labels.kind}: ${$('kind').value}`,
+    `${L.labels.device}: ${$('device').value.trim() || '-'}`,
+    `${L.labels.contact}: ${$('contact').value.trim() || '-'}`,
+    `${L.labels.lang}: ${lang}`
+  ].join('\n');
+  location.href = `mailto:${TO}?subject=${encodeURIComponent(L.subject + ' – ' + $('kind').value)}&body=${encodeURIComponent(body)}`;
+  $('done').style.display = 'block';
+});
+render();
+</script>
+</body>
+</html>
