@@ -15,6 +15,13 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "noads": {
+      "extends": "production",
+      "env": {
+        "LP_NO_ADS": "1",
+        "EXPO_PUBLIC_NO_ADS": "1"
+      }
     }
   },
   "submit": {

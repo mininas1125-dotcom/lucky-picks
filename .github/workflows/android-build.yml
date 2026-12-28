@@ -2,6 +2,10 @@ name: Build Android app
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS build profile (production, or noads for a diagnostic build without ads)'
+        default: production
 
 permissions:
   contents: write
@@ -59,7 +63,7 @@ jobs:
 
       - name: Build Android App Bundle (.aab)
         run: |
-          eas build --platform android --profile production --non-interactive --wait --json > build.json
+          eas build --platform android --profile ${{ inputs.profile || 'production' }} --non-interactive --wait --json > build.json
           cat build.json
 
       - name: Download the .aab

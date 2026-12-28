@@ -31,17 +31,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import type { ComponentType, Ref } from 'react';
-import mobileAds, {
-  AdEventType,
-  AdsConsent,
-  AdsConsentPrivacyOptionsRequirementStatus,
-  BannerAd,
-  BannerAdSize,
-  InterstitialAd,
-  RewardedAd,
-  RewardedAdEventType,
-  TestIds,
-} from 'react-native-google-mobile-ads';
+import type { InterstitialAd } from 'react-native-google-mobile-ads';
+import { G } from './src/ads';
 import WEB_HTML from './src/webapp';
 
 // Page the bundled app pretends to live on, so `data/latest.json` and
@@ -69,7 +60,7 @@ const IDS = {
 };
 const real = Platform.OS === 'ios' ? IDS.ios : IDS.android;
 const AD = __DEV__
-  ? { banner: TestIds.ADAPTIVE_BANNER, interstitial: TestIds.INTERSTITIAL, rewarded: TestIds.REWARDED }
+  ? { banner: G?.TestIds.ADAPTIVE_BANNER ?? '', interstitial: G?.TestIds.INTERSTITIAL ?? '', rewarded: G?.TestIds.REWARDED ?? '' }
   : real;
 
 // react-native-webview's class typings clash with React 19.3 types; same component, looser type.
@@ -293,20 +284,22 @@ export default function App() {
   // Consent (UMP) first, then start the ads SDK.
   useEffect(() => {
     let cancelled = false;
+    const g = G;
+    if (!g) return;
     (async () => {
       try {
-        await AdsConsent.gatherConsent();
+        await g.AdsConsent.gatherConsent();
       } catch {
         // Consent form could not be shown; ads stay off unless allowed below.
       }
       try {
-        const info = await AdsConsent.getConsentInfo();
+        const info = await g.AdsConsent.getConsentInfo();
         if (cancelled) return;
         setPrivacyRequired(
-          info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
+          info.privacyOptionsRequirementStatus === g.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
         );
         if (info.canRequestAds) {
-          await mobileAds().initialize();
+          await g.default().initialize();
           if (!cancelled) setAdsReady(true);
         }
       } catch {
@@ -324,7 +317,9 @@ export default function App() {
 
   // Keep one interstitial preloaded.
   const loadInterstitial = useCallback(() => {
-    const ad = InterstitialAd.createForAdRequest(AD.interstitial);
+    if (!G) return;
+    const { AdEventType } = G;
+    const ad = G.InterstitialAd.createForAdRequest(AD.interstitial);
     interstitialLoaded.current = false;
     ad.addAdEventListener(AdEventType.LOADED, () => {
       interstitialLoaded.current = true;
@@ -354,7 +349,12 @@ export default function App() {
       callWeb('lpNative.rewardFailed()');
       return;
     }
-    const ad = RewardedAd.createForAdRequest(AD.rewarded);
+    if (!G) {
+      callWeb('lpNative.rewardFailed()');
+      return;
+    }
+    const { AdEventType, RewardedAdEventType } = G;
+    const ad = G.RewardedAd.createForAdRequest(AD.rewarded);
     let earned = false;
     const done = () => {
       unsubs.forEach((u) => u());
@@ -416,7 +416,7 @@ export default function App() {
           showRewarded();
           break;
         case 'privacy':
-          AdsConsent.showPrivacyOptionsForm().catch(() => undefined);
+          G?.AdsConsent.showPrivacyOptionsForm().catch(() => undefined);
           break;
         case 'screen':
           setScreen({ tab: msg.tab, vip: msg.vip });
@@ -456,7 +456,7 @@ export default function App() {
         />
         {showBanner && (
           <View style={styles.banner}>
-            <BannerAd unitId={AD.banner} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
+            {G && <G.BannerAd unitId={AD.banner} size={G.BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />}
           </View>
         )}
       </SafeAreaView>
