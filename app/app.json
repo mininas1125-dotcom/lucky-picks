@@ -15,7 +15,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "200"
     },
     "android": {
       "package": "com.swiftadhk.luckypicks",

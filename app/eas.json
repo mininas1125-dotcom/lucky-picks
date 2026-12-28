@@ -22,6 +22,10 @@
         "LP_NO_ADS": "1",
         "EXPO_PUBLIC_NO_ADS": "1"
       }
+    },
+    "ios-store": {
+      "extends": "production",
+      "credentialsSource": "local"
     }
   },
   "submit": {

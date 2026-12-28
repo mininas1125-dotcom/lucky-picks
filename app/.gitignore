@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local signing (generated in CI)
+credentials.json
+*.p12
+*.mobileprovision
