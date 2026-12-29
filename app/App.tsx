@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import {
   deepLinkToSubscriptions,
   fetchProducts,
@@ -32,7 +32,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import type { ComponentType, Ref } from 'react';
 import type { InterstitialAd } from 'react-native-google-mobile-ads';
-import { G } from './src/ads';
+import { G, adsError, initAds } from './src/ads';
 import WEB_HTML from './src/webapp';
 
 // Page the bundled app pretends to live on, so `data/latest.json` and
@@ -284,8 +284,11 @@ export default function App() {
   // Consent (UMP) first, then start the ads SDK.
   useEffect(() => {
     let cancelled = false;
-    const g = G;
-    if (!g) return;
+    const g = initAds();
+    if (!g) {
+      if (adsError && process.env.EXPO_PUBLIC_DIAG === '1') Alert.alert('Ads library failed to load (please screenshot)', adsError);
+      return;
+    }
     (async () => {
       try {
         await g.AdsConsent.gatherConsent();

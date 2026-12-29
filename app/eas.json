@@ -40,6 +40,12 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "apk-diag": {
+      "extends": "apk",
+      "env": {
+        "EXPO_PUBLIC_DIAG": "1"
+      }
     }
   },
   "submit": {
