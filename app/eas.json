@@ -26,6 +26,20 @@
     "ios-store": {
       "extends": "production",
       "credentialsSource": "local"
+    },
+    "apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "noads-apk": {
+      "extends": "noads",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {
