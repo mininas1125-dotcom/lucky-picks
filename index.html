@@ -182,7 +182,7 @@ const DIV=[[6,0],[5,1],[5,0],[4,1],[4,0],[3,1],[3,0]]; // Mark Six divisions: [m
 /* ---------- text ---------- */
 const T={
 en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',tw:'Taiwan',sg:'Singapore',us:'United States',uk:'United Kingdom',de:'Germany',ca:'Canada',au:'Australia'},
- lang:'中文',nextDraw:(ds,isToday)=>{const f=x=>x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});return 'Next draw: '+(ds.length>1?`${ds[0].toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})} or ${f(ds[1])}`:(isToday?'today, ':'')+f(ds[0]))},latest:(id,d)=>id?`Latest draw ${id}, ${d}`:`Latest draw, ${d}`,rounds:'Two rounds were drawn',round:n=>`Round ${n}`,
+ lang:'中文',nextDraw:(ds,isToday,extra)=>{const f=x=>x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});return 'Next draw: '+(ds.length>1?`${ds[0].toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})} or ${f(ds[1])}`:(isToday?'today, ':'')+f(ds[0]))+(extra?' · '+extra:'')},latest:(id,d)=>id?`Latest draw ${id}, ${d}`:`Latest draw, ${d}`,rounds:'Two rounds were drawn',round:n=>`Round ${n}`,
  empty:'Choose your options below, then generate your numbers.',
  gen:(n,b)=>b==='banker'?`Generate ${n} banker ${n===1?'entry':'entries'}`:b==='multiple'?`Generate ${n} multiple ${n===1?'entry':'entries'}`:`Generate ${n} ${n===1?'line':'lines'}`,
  save:'Save',saved:'Saved',remove:'Remove',betType:'Bet type',single:'Single',multiple:'Multiple',banker:'Banker',
@@ -218,7 +218,7 @@ en:{tabs:{pick:'Pick',results:'Results',stats:'Stats'},markets:{hk:'Hong Kong',t
  million:'million',lines:'lines',entries:'entries',
  ageT:'Are you 18 or over?',ageP:'Lucky Picks is for adults only. You must be 18 or over, or the legal age to buy lottery tickets where you live if that is higher.',ageYes:'Yes, I am 18 or over',ageNo:'No',ageBlocked:'Sorry, Lucky Picks is only for adults. Please come back when you are old enough.',ageNote:'Play responsibly. Lottery is entertainment, not a way to make money.'},
 zh:{tabs:{pick:'選號',results:'開獎結果',stats:'統計'},markets:{hk:'香港',tw:'台灣',sg:'新加坡',us:'美國',uk:'英國',de:'德國',ca:'加拿大',au:'澳洲'},
- lang:'EN',nextDraw:(ds,isToday)=>{const W='日一二三四五六';const f=x=>`${x.getMonth()+1}月${x.getDate()}日（星期${W[x.getDay()]}）`;return '下期攪珠：'+(ds.length>1?`${ds[0].getMonth()+1}月${ds[0].getDate()}日（六）或${ds[1].getDate()}日（日）`:(isToday?'今日 ':'')+f(ds[0]))},latest:(id,d)=>id?`最新一期 ${id}（${d}）`:`最新一期（${d}）`,rounds:'該期開出兩輪號碼',round:n=>`第 ${n} 輪`,
+ lang:'EN',nextDraw:(ds,isToday,extra)=>{const W='日一二三四五六';const f=x=>`${x.getMonth()+1}月${x.getDate()}日（星期${W[x.getDay()]}）`;return '下期攪珠：'+(ds.length>1?`${ds[0].getMonth()+1}月${ds[0].getDate()}日（六）或${ds[1].getDate()}日（日）`:(isToday?'今日 ':'')+f(ds[0]))+(extra?' · '+extra:'')},latest:(id,d)=>id?`最新一期 ${id}（${d}）`:`最新一期（${d}）`,rounds:'該期開出兩輪號碼',round:n=>`第 ${n} 輪`,
  empty:'請在下方選擇投注方式，然後產生號碼。',
  gen:(n,b)=>b==='banker'?`產生 ${n} 組膽拖`:b==='multiple'?`產生 ${n} 組複式`:`產生 ${n} 注`,
  save:'儲存',saved:'已儲存',remove:'刪除',betType:'投注方式',single:'單式',multiple:'複式',banker:'膽拖',
@@ -310,7 +310,8 @@ function parseCSV(txt){const L=txt.replace(/\r/g,'').trim().split('\n'),h=L[0].s
   return L.slice(1).map(l=>{const c=l.split(','),o={};h.forEach((k,i)=>o[k]=(c[i]||'').trim());return o})}
 function normDate(s){if(/^\d{4}-\d\d-\d\d/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${p2(m[1])}-${p2(m[2])}`:''}
 let feedP=null;
-function ownFeed(){if(!feedP)feedP=fetch('data/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);return feedP}
+let SCHED={};
+function ownFeed(){if(!feedP)feedP=fetch('data/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.schedules)SCHED=j.schedules;return j}).catch(()=>null);return feedP}
 async function fetchGame(g){
   const cfg=GAMES[g],got=[];let ok=false;
   const own=await ownFeed();
@@ -346,7 +347,13 @@ const odds=c=>nCr(c.max,c.pick)*(c.bonus.max?nCr(c.bonus.max-(c.bonus.min??1)+1,
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 // Regular draw days (0=Sun … 6=Sat). Mark Six: Tue, Thu and Sat or Sun ('we').
 const DRAW_DAYS={marksix:[2,4,'we'],twlotto:[2,5],twsuper:[1,4],toto:[1,4],powerball:[1,3,6],megamillions:[2,5],uklotto:[3,6],euromillions:[2,5],de6aus49:[3,6],eurojackpot:[2,5],lotto649:[3,6],lottomax:[2,5],ozlotto:[2],aupowerball:[4]};
-function nextDrawText(g,last){const days=DRAW_DAYS[g];if(!days||!last)return '';
+function nextDrawText(g,last){if(!last)return '';
+  // Official schedule from the feed (Mark Six: HKJC fixtures) wins over the weekly pattern.
+  const off=SCHED[g];
+  if(Array.isArray(off)&&off.length){const from=last>today()?last:today();
+    const hit=off.find(s=>s.d>last&&s.d>=from);
+    if(hit)return t().nextDraw([new Date(hit.d+'T00:00:00')],hit.d===today(),hit.snow?(S.lang==='zh'?(hit.name||'金多寶'):'Snowball'):'')}
+  const days=DRAW_DAYS[g];if(!days)return '';
   const iso=x=>`${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;
   const s=new Date(last+'T00:00:00');s.setDate(s.getDate()+1);
   const td=new Date(today()+'T00:00:00');const d=s<td?td:s;

@@ -127,6 +127,18 @@ def hk_source():
     return [{'d': d['date'], 'm': d['main_numbers'], 'x': [d['special_number']], 'id': str(d['draw_no'])} for d in j.get('draws', [])]
 
 
+def hk_schedule():
+    """Official upcoming Mark Six draw dates (HKJC fixtures, mirrored by hklamsir/marksix)."""
+    j = json.loads(get(f'{RAW}hklamsir/marksix/main/data/next_draw.json'))
+    today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).date().isoformat()
+    sched = sorted({s['date']: bool(s.get('snowball')) for s in j.get('schedule', []) if s.get('date', '') >= today}.items())
+    nd = j.get('next_draw') or {}
+    names = {}
+    if nd.get('draw_date') and nd.get('is_snowball') and nd.get('snowball_name'):
+        names[nd['draw_date']] = nd['snowball_name']
+    return [dict(d=d, snow=s, **({'name': names[d]} if d in names else {})) for d, s in sched[:12]]
+
+
 def toto_sg():
     j = json.loads(get(f'{RAW}4rankng/toto.sg/main/public/data/draws.json'))
     return [{'d': d['date'], 'm': d['numbers'], 'x': [d['additional']], 'id': str(d.get('draw', ''))} for d in j[-200:]]
@@ -220,9 +232,16 @@ def main():
         out['sources'][g] = status
         print(f'{g:13} {len(draws):5} draws, latest {draws[0]["d"] if draws else "-"}  sources {status}')
     os.makedirs('data', exist_ok=True)
+    try:
+        out['schedules'] = {'marksix': hk_schedule()}
+        print('marksix schedule:', [s['d'] for s in out['schedules']['marksix'][:4]])
+    except Exception as e:  # keep the previous schedule if the source is unavailable
+        print('marksix schedule unavailable:', e)
+        if old.get('schedules'):
+            out['schedules'] = old['schedules']
     new = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     oldg = json.dumps(old.get('games'), separators=(',', ':'))
-    if json.dumps(out['games'], separators=(',', ':')) == oldg:
+    if json.dumps(out['games'], separators=(',', ':')) == oldg and out.get('schedules') == old.get('schedules'):
         print('No new draws.')
         return
     open('data/latest.json', 'w').write(new)
