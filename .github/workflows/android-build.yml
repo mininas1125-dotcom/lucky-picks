@@ -70,7 +70,7 @@ jobs:
         run: |
           URL=$(jq -r '.[0].artifacts.buildUrl // .[0].artifacts.applicationArchiveUrl' build.json)
           echo "Build file: $URL"
-          curl -fsSL "$URL" -o "lucky-picks.${URL##*.}" && cp "lucky-picks.${URL##*.}" lucky-picks.aab
+          F="lucky-picks.${URL##*.}"; curl -fsSL "$URL" -o "$F"; [ "$F" = lucky-picks.aab ] || cp "$F" lucky-picks.aab
           ls -l lucky-picks.aab
 
       - uses: actions/upload-artifact@v4
