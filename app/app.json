@@ -51,6 +51,9 @@
         {
           "ios": {
             "deploymentTarget": "16.4"
+          },
+          "android": {
+            "extraProguardRules": "# WorkManager (pulled in by Google Mobile Ads) creates its Room database by reflection;\n# keep the generated database classes so R8 doesn't strip them (start-up crash otherwise).\n-keep class * extends androidx.room.RoomDatabase { <init>(); *; }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.impl.** { *; }\n-keep class androidx.room.** { *; }\n-dontwarn androidx.room.paging.**"
           }
         }
       ]
