@@ -83,6 +83,7 @@ type WebMsg =
 export default function App() {
   const web = useRef<WebView>(null);
   const [adsReady, setAdsReady] = useState(false);
+  const [bannerLoaded, setBannerLoaded] = useState(false);
   const [privacyRequired, setPrivacyRequired] = useState(false);
   const [screen, setScreen] = useState({ tab: 'pick', vip: false });
   const interstitial = useRef<InterstitialAd | null>(null);
@@ -458,8 +459,16 @@ export default function App() {
           }}
         />
         {showBanner && (
-          <View style={styles.banner}>
-            {G && <G.BannerAd unitId={AD.banner} size={G.BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />}
+          // Takes no space until an ad has actually arrived, so the tab bar doesn't jump.
+          <View style={bannerLoaded ? styles.banner : styles.bannerHidden}>
+            {G && (
+              <G.BannerAd
+                unitId={AD.banner}
+                size={G.BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+                onAdLoaded={() => setBannerLoaded(true)}
+                onAdFailedToLoad={() => setBannerLoaded(false)}
+              />
+            )}
           </View>
         )}
       </SafeAreaView>
@@ -471,4 +480,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#ffffff' },
   web: { flex: 1 },
   banner: { alignItems: 'center', backgroundColor: '#ffffff' },
+  bannerHidden: { height: 0, overflow: 'hidden' },
 });
