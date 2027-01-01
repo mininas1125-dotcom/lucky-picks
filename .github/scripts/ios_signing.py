@@ -108,5 +108,27 @@ def revoke(ids_file):
             print(f'Old {kind} {ids[kind]} not removed ({e.code}); it may already be gone.')
 
 
+def sweep():
+    """Remove leftovers from runs that stopped before recording their IDs: every profile this
+    workflow names 'Lucky Picks App Store ...' and the one certificate it made for that profile."""
+    try:
+        profs = call('GET', '/profiles?include=certificates&limit=200')
+    except SystemExit as e:
+        print('Could not list old profiles:', e); return
+    for pr in profs.get('data', []):
+        if not pr['attributes']['name'].startswith('Lucky Picks App Store '):
+            continue
+        certs = pr.get('relationships', {}).get('certificates', {}).get('data', [])
+        for kind, path, rid in [('profile', '/profiles/', pr['id'])] + [('certificate', '/certificates/', c['id']) for c in certs[:1]]:
+            req = urllib.request.Request(API + path + rid, method='DELETE', headers={'Authorization': 'Bearer ' + token()})
+            try:
+                urllib.request.urlopen(req, timeout=60); print(f'Removed leftover {kind} {rid}')
+            except urllib.error.HTTPError as e:
+                print(f'Leftover {kind} {rid} not removed ({e.code})')
+
+
 if __name__ == '__main__':
-    {'create': create, 'revoke': revoke}[sys.argv[1]](sys.argv[2])
+    if sys.argv[1] == 'revoke':
+        revoke(sys.argv[2]); sweep()
+    else:
+        create(sys.argv[2])
